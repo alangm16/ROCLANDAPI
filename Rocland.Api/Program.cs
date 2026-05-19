@@ -11,7 +11,6 @@ using Rocland.Api.Middleware;
 using Serilog;
 using Serilog.Events;
 using Swashbuckle.AspNetCore.SwaggerGen;
-using System.Net;
 using System.Reflection;
 using System.Text;
 using System.Threading.RateLimiting;
@@ -202,7 +201,7 @@ builder.Services.AddAuthorization(options =>
 
     options.AddPolicy("GuardiaRelevoPolicy", policy =>
     policy.RequireAuthenticatedUser()
-          .RequireRole("Guardia", "Supervisor")
+          .RequireRole("Guardia", "Supervisor", "Gerente")
           .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme));
 
     options.AddPolicy("SuperAdminPolicy", policy =>
@@ -232,11 +231,18 @@ builder.Services.AddSwaggerGen(c =>
         Description = "Módulo de control de accesos (app móvil guardias)"
     });
 
-    c.SwaggerDoc("mobile-guardia-relevo", new OpenApiInfo
+    c.SwaggerDoc("web-guardiarelevo", new OpenApiInfo
+    {
+        Title = "Rocland API — Guardia Relevo Web",
+        Version = "v1",
+        Description = "Módulo de bitácora de relevo para guardias"
+    });
+
+    c.SwaggerDoc("mobile-guardiarelevo", new OpenApiInfo
     {
         Title = "Rocland API — Guardia Relevo Mobile",
         Version = "v1",
-        Description = "Módulo de bitácora de relevo para guardias"
+        Description = "Módulo de bitácora de relevo para guardias (app móvil)"
     });
 
     c.SwaggerDoc("superadmin", new OpenApiInfo
@@ -388,7 +394,9 @@ if (app.Environment.IsDevelopment())
 
         c.SwaggerEndpoint("/swagger/mobile-accesocontrol/swagger.json", "Acceso Control Mobile");
 
-        c.SwaggerEndpoint("/swagger/mobile-guardia-relevo/swagger.json", "Guardia Relevo Mobile");
+        c.SwaggerEndpoint("/swagger/web-guardiarelevo/swagger.json", "Guardia Relevo Web");
+
+        c.SwaggerEndpoint("/swagger/mobile-guardiarelevo/swagger.json", "Guardia Relevo Mobile");
 
         c.SwaggerEndpoint("/swagger/superadmin/swagger.json", "Super Admin");
 

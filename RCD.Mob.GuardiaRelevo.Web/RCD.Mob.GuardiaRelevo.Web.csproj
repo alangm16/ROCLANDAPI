@@ -7,8 +7,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\RCD.Mob.GuardiaRelevo.Application\RCD.Mob.GuardiaRelevo.Application.csproj" />
-    <ProjectReference Include="..\RCD.Mob.GuardiaRelevo.Infrastructure\RCD.Mob.GuardiaRelevo.Infrastructure.csproj" />
+    <ProjectReference Include="..\RCD.Shared.Kernel\RCD.Shared.Kernel.csproj" />
+    <ProjectReference Include="..\RCD.Web.GuardiaRelevo.Application\RCD.Web.GuardiaRelevo.Application.csproj" />
+    <ProjectReference Include="..\RCD.Web.GuardiaRelevo.Infrastructure\RCD.Web.GuardiaRelevo.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

@@ -22,18 +22,14 @@
   <Folder Name="/src/Mobile/" />
   <Folder Name="/src/Mobile/Projects/" />
   <Folder Name="/src/Mobile/Projects/AccesoControlMobile/">
-    <Project Path="RCD.Mob.AccesoControl.Application/RCD.Mob.AccesoControl.Application.csproj" Id="b37ef8a9-4d30-4cbe-8f0e-a3eb2044df91" />
-    <Project Path="RCD.Mob.AccesoControl.Domain/RCD.Mob.AccesoControl.Domain.csproj" Id="6458d755-9e61-4f9c-a7cf-153a303f8993" />
     <Project Path="RCD.Mob.AccesoControl.Infrastructure/RCD.Mob.AccesoControl.Infrastructure.csproj" Id="57a25a8f-7289-44a2-a048-25b5e2c36ddc" />
     <Project Path="RCD.Mob.AccesoControl.Module/RCD.Mob.AccesoControl.Module.csproj" Id="e6e62429-905d-43d5-8b71-d2b7a676f459" />
     <Project Path="RCD.Mob.AccesoControl.Web/RCD.Mob.AccesoControl.Web.csproj" Id="ac841024-cdf0-4e9e-a96e-308ac91e66a6" />
   </Folder>
   <Folder Name="/src/Mobile/Projects/GuardiaRelevoMobile/">
-    <Project Path="RCD.Mob.GuardiaRelevo.Application/RCD.Mob.GuardiaRelevo.Application.csproj" Id="a8513568-e8f3-4ebf-b9d6-c5de420f7df3" />
-    <Project Path="RCD.Mob.GuardiaRelevo.Domain/RCD.Mob.GuardiaRelevo.Domain.csproj" Id="afd249b1-1b35-420f-a490-a5dd18824187" />
-    <Project Path="RCD.Mob.GuardiaRelevo.Infrastructure/RCD.Mob.GuardiaRelevo.Infrastructure.csproj" Id="81465231-39c9-4bd6-86f6-a5ff942e084c" />
-    <Project Path="RCD.Mob.GuardiaRelevo.Module/RCD.Mob.GuardiaRelevo.Module.csproj" Id="487590a3-2ff2-46aa-9157-1ef185764568" />
-    <Project Path="RCD.Mob.GuardiaRelevo.Web/RCD.Mob.GuardiaRelevo.Web.csproj" Id="250bf179-e72b-4e91-8123-d9242ab045e2" />
+    <Project Path="RCD.Mob.GuardiaRelevo.Infrastructure/RCD.Mob.GuardiaRelevo.Infrastructure.csproj" Id="f30da9b2-1dfe-49f0-a7b6-2e025add77f4" />
+    <Project Path="RCD.Mob.GuardiaRelevo.Module/RCD.Mob.GuardiaRelevo.Module.csproj" Id="4be527b4-666d-4fac-8725-28936c1a206d" />
+    <Project Path="RCD.Mob.GuardiaRelevo.Web/RCD.Mob.GuardiaRelevo.Web.csproj" Id="fff6c8b4-ea88-4813-94fd-9328059d7f14" />
   </Folder>
   <Folder Name="/src/Web/" />
   <Folder Name="/src/Web/Projects/" />
@@ -43,5 +39,12 @@
     <Project Path="RCD.Web.AccesoControl.Infrastructure/RCD.Web.AccesoControl.Infrastructure.csproj" />
     <Project Path="RCD.Web.AccesoControl.Module/RCD.Web.AccesoControl.Module.csproj" Id="9fe24f1a-86c7-4c7e-b70a-dff32d4ce99d" />
     <Project Path="RCD.Web.AccesoControl.Web/RCD.Web.AccesoControl.Web.csproj" Id="46a3b7fe-12a5-4e5d-86d2-93ccc50be782" />
+  </Folder>
+  <Folder Name="/src/Web/Projects/GuardiaRelevoWeb/">
+    <Project Path="RCD.Web.GuardiaRelevo.Application/RCD.Web.GuardiaRelevo.Application.csproj" Id="f5ec002c-28ee-437c-b7c2-5925577af7f3" />
+    <Project Path="RCD.Web.GuardiaRelevo.Domain/RCD.Web.GuardiaRelevo.Domain.csproj" Id="91a16c28-a047-48d1-9e0e-65e8ecaf1e24" />
+    <Project Path="RCD.Web.GuardiaRelevo.Infrastructure/RCD.Web.GuardiaRelevo.Infrastructure.csproj" Id="698cd0ec-bcb2-41b9-a72c-a6dffbb83b1f" />
+    <Project Path="RCD.Web.GuardiaRelevo.Module/RCD.Web.GuardiaRelevo.Module.csproj" Id="04021a34-68ff-42e2-bc05-2c1b812d28cb" />
+    <Project Path="RCD.Web.GuardiaRelevo.Web/RCD.Web.GuardiaRelevo.Web.csproj" Id="461d8ca6-fd80-4265-a18b-0fdf109f90e7" />
   </Folder>
 </Solution>

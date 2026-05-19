@@ -1,13 +1,12 @@
 ﻿using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using RCD.Mob.GuardiaRelevo.Application.Interfaces;
-using RCD.Mob.GuardiaRelevo.Infrastructure;
-using RCD.Mob.GuardiaRelevo.Infrastructure.Services;
+using RCD.Mob.GuardiaRelevo.Infrastructure.DependencyInjection;
 using RCD.Mob.GuardiaRelevo.Web.Controllers;
 using RCD.Shared.Kernel.Modularity;
 
-namespace RCD.Mob.GuardiaRelevo.Module;
+namespace RCD.Mob.GuardiaRelevo.Infrastructure;
 
 public class GuardiaRelevoMobileModule : IRoclandModule
 {
@@ -16,17 +15,16 @@ public class GuardiaRelevoMobileModule : IRoclandModule
 
     public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
     {
-        // Registrar controllers del módulo
+        // Registrar los controllers de este módulo (Mobile)
         services.AddControllers()
-            .AddApplicationPart(typeof(AuthController).Assembly);
+            .AddApplicationPart(typeof(Web.Controllers.AuthController).Assembly);
 
-        // Registrar infraestructura del módulo
-        services.AddGuardiaRelevoModule(configuration);
-        //services.AddScoped<IAuthService, AuthService>();
+        // Registrar política de autorización Mobile
+        services.AddGuardiaRelevoMobileModule(configuration);
     }
 
     public void ConfigureApplication(IApplicationBuilder app)
     {
-        // Sin hubs SignalR ni middlewares específicos por ahora
+        // Usa el mismo Hub que el módulo Web: /accesohub
     }
 }

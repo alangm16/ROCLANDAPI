@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RCD.Web.GuardiaRelevo.Domain\RCD.Web.GuardiaRelevo.Domain.csproj" />
+    <ProjectReference Include="..\RCD.Shared.Infrastructure\RCD.Shared.Infrastructure.csproj" />
+    <ProjectReference Include="..\RCD.Web.GuardiaRelevo.Application\RCD.Web.GuardiaRelevo.Application.csproj" />
+  </ItemGroup>
+
+</Project>

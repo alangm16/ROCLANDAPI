@@ -13,6 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="..\RCD.Shared.Infrastructure\RCD.Shared.Infrastructure.csproj" />
     <ProjectReference Include="..\RCD.Web.AccesoControl.Application\RCD.Web.AccesoControl.Application.csproj" />
+    <ProjectReference Include="..\RCD.Web.AccesoControl.Domain\RCD.Web.AccesoControl.Domain.csproj" />
   </ItemGroup>
 
 </Project>
