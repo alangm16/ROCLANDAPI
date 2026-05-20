@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using RCD.Web.GuardiaRelevo.Application.DTOs.ChecklistRespuesta;
+using RCD.Web.GuardiaRelevo.Application.DTOs.Incidencia;
 using RCD.Web.GuardiaRelevo.Application.Interfaces;
 using RCD.Web.GuardiaRelevo.Domain.Models.Entities;
 using RCD.Web.GuardiaRelevo.Infrastructure.Data;
@@ -132,50 +133,26 @@ public class ChecklistRespuestaService : IChecklistRespuestaService
         var discrepancias = await GetDiscrepanciasAsync(relevoId, ct);
         var incidenciasExistentes = await _context.Incidencias
             .Where(i => i.RelevoId == relevoId && i.Activo)
-            .ToListAsync(ct);
+            .ToDictionaryAsync(i => (i.PuntoId, i.TipoOrigen), ct);
 
         foreach (var disc in discrepancias)
         {
-            // 1. Si hay NoOk de cualquier participante -> incidencia NoOk
-            if (disc.RespuestaSaliente == false)
+            // Solo interesa si alguna respuesta es false
+            bool hayNoOk = (disc.RespuestaSaliente == false) || (disc.RespuestaEntrante == false);
+            if (!hayNoOk) continue;
+
+            // Determinar qué guardia reportó el No (priorizamos entrante si ambos?)
+            string comentario = disc.ComentarioEntrante ?? disc.ComentarioSaliente ?? "Sin comentario";
+
+            if (!incidenciasExistentes.ContainsKey((disc.PuntoId, "NoOk")))
             {
-                if (!incidenciasExistentes.Any(i => i.PuntoId == disc.PuntoId && i.TipoOrigen == "NoOk"))
+                await _incidenciaService.CrearAsync(new CrearIncidenciaRequest
                 {
-                    await _incidenciaService.CrearAsync(new RCD.Web.GuardiaRelevo.Application.DTOs.Incidencia.CrearIncidenciaRequest
-                    {
-                        RelevoId = relevoId,
-                        PuntoId = disc.PuntoId,
-                        TipoOrigen = "NoOk",
-                        Descripcion = $"No Ok registrado por Saliente: {disc.ComentarioSaliente}"
-                    }, ct);
-                }
-            }
-            else if (disc.RespuestaEntrante == false)
-            {
-                if (!incidenciasExistentes.Any(i => i.PuntoId == disc.PuntoId && i.TipoOrigen == "NoOk"))
-                {
-                    await _incidenciaService.CrearAsync(new RCD.Web.GuardiaRelevo.Application.DTOs.Incidencia.CrearIncidenciaRequest
-                    {
-                        RelevoId = relevoId,
-                        PuntoId = disc.PuntoId,
-                        TipoOrigen = "NoOk",
-                        Descripcion = $"No Ok registrado por Entrante: {disc.ComentarioEntrante}"
-                    }, ct);
-                }
-            }
-            // 2. Si hay discrepancia (ambos respondieron pero diferente)
-            else if (disc.EsDiscrepancia)
-            {
-                if (!incidenciasExistentes.Any(i => i.PuntoId == disc.PuntoId && i.TipoOrigen == "Discrepancia"))
-                {
-                    await _incidenciaService.CrearAsync(new RCD.Web.GuardiaRelevo.Application.DTOs.Incidencia.CrearIncidenciaRequest
-                    {
-                        RelevoId = relevoId,
-                        PuntoId = disc.PuntoId,
-                        TipoOrigen = "Discrepancia",
-                        Descripcion = $"Discrepancia: Saliente={disc.RespuestaSaliente}, Entrante={disc.RespuestaEntrante}"
-                    }, ct);
-                }
+                    RelevoId = relevoId,
+                    PuntoId = disc.PuntoId,
+                    TipoOrigen = "NoOk",
+                    Descripcion = $"No Ok: {comentario}"
+                }, ct);
             }
         }
     }

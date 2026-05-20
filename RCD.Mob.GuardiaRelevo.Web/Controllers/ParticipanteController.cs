@@ -7,7 +7,7 @@ using RCD.Web.GuardiaRelevo.Application.Interfaces;
 namespace RCD.Mob.GuardiaRelevo.Web.Controllers;
 
 [ApiController]
-[Route("api/mob/guardia-relevo/[controller]")]
+[Route("api/mob/guardiarelevo/[controller]")]
 [ApiExplorerSettings(GroupName = "mobile-guardiarelevo")]
 [Authorize(Policy = "GuardiaRelevoMobilePolicy")]
 public class ParticipanteController : ControllerBase

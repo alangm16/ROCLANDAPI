@@ -121,6 +121,14 @@ public class ParticipanteService : IParticipanteService
         if (participante.Estado != "EnCurso")
             throw new InvalidOperationException($"No se puede cerrar un participante en estado {participante.Estado}.");
 
+        // Validar que la hora actual no supere la ventana de cierre
+        var turno = participante.Relevo.ConfigTurno;
+        var ventanaFin = participante.Rol == "Saliente" ? turno.HoraFinSaliente : turno.HoraFinEntrante;
+        var horaActual = TimeOnly.FromDateTime(DateTime.UtcNow);
+        if (horaActual > ventanaFin)
+            throw new InvalidOperationException($"La ventana para cerrar el turno terminó a las {ventanaFin} UTC.");
+
+        // Guardar las respuestas del checklist
         await _respuestaService.GuardarBatchAsync(id,
             new GuardarRespuestasBatchRequest { Respuestas = request.Respuestas }, ct);
 
@@ -129,12 +137,14 @@ public class ParticipanteService : IParticipanteService
         participante.FechaFin = DateTime.UtcNow;
         participante.FirmaBase64 = request.FirmaBase64;
         participante.Observaciones = request.Observaciones;
-        // ModificadoPor, FechaModificacion los asigna automáticamente el DbContext
 
         await _context.SaveChangesAsync(ct);
 
-        // Generar incidencias (ya no requiere creadoPor)
-        await _respuestaService.GenerarIncidenciasAsync(participante.RelevoId, ct);
+        // Solo generar incidencias cuando cierra el guardia ENTRANTE
+        if (participante.Rol == "Entrante")
+        {
+            await _respuestaService.GenerarIncidenciasAsync(participante.RelevoId, ct);
+        }
 
         await _relevoService.SincronizarEstadoAsync(participante.RelevoId, ct);
 
@@ -192,5 +202,22 @@ public class ParticipanteService : IParticipanteService
                 FechaRespuesta = r.FechaRespuesta
             }).ToList() ?? new()
         };
+    }
+
+    public async Task<ParticipanteResponse> AsegurarOParticipanteAsync(int relevoId, int perfilId, string rol, CancellationToken ct = default)
+    {
+        var existente = await _context.Participantes
+            .FirstOrDefaultAsync(p => p.RelevoId == relevoId && p.PerfilId == perfilId && p.Rol == rol && p.Activo, ct);
+
+        if (existente != null)
+            return await GetDetalleAsync(existente.Id, ct);
+
+        var request = new AsignarParticipanteRequest
+        {
+            RelevoId = relevoId,
+            PerfilId = perfilId,
+            Rol = rol
+        };
+        return await AsignarAsync(request, ct);
     }
 }

@@ -304,4 +304,17 @@ public class RelevoService : IRelevoService
             } : null
         };
     }
+
+    public async Task<RelevoDetalleResponse> AsegurarRelevoHoyAsync(int configTurnoId, CancellationToken ct)
+    {
+        var hoy = DateOnly.FromDateTime(DateTime.Today);
+        var existente = await _context.Relevos
+            .FirstOrDefaultAsync(r => r.ConfigTurnoId == configTurnoId && r.Fecha == hoy && r.Activo, ct);
+
+        if (existente != null)
+            return await GetDetalleAsync(existente.Id, ct);
+
+        var request = new CrearRelevoRequest { ConfigTurnoId = configTurnoId, Fecha = hoy };
+        return await CrearAsync(request, ct);
+    }
 }
