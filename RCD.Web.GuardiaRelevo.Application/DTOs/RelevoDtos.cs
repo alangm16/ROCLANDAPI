@@ -78,3 +78,16 @@ public class RelevoHoyResponse
     public ParticipanteSummaryResponse? Saliente { get; set; }
     public ParticipanteSummaryResponse? Entrante { get; set; }
 }
+
+public class RelevoActivoGuardiaResponse
+{
+    public RelevoHoyResponse Relevo { get; set; } = null!;
+    public int ParticipanteId { get; set; }
+    public string Rol { get; set; } = string.Empty;
+    public string EstadoParticipante { get; set; } = string.Empty;
+    public TimeOnly VentanaInicio { get; set; }
+    public TimeOnly VentanaFin { get; set; }
+    public bool EstaDentroVentana { get; set; }
+    public bool PuedeIniciar { get; set; }
+    public bool PuedeCerrar { get; set; }
+}

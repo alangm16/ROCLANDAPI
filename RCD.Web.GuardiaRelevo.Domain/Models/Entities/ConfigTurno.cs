@@ -12,4 +12,5 @@ public class ConfigTurno : AuditableEntity
 
     // Navegación
     public ICollection<Relevo> Relevos { get; set; } = [];
+    public ICollection<AsignacionBase> Asignaciones { get; set; } = [];
 }

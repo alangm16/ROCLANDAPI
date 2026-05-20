@@ -29,7 +29,7 @@ public class IniciarParticipanteRequest
 
 public class CerrarParticipanteRequest
 {
-    [Required, MaxLength(500)]
+    [MaxLength(500)]
     public string? Observaciones { get; set; }
 
     /// <summary>Firma del guardia en Base64.</summary>

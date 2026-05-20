@@ -1,19 +1,22 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using RCD.Web.GuardiaRelevo.Application.DTOs.Common;
+using RCD.Web.GuardiaRelevo.Application.DTOs.Participante;
 using RCD.Web.GuardiaRelevo.Application.DTOs.Relevo;
+using RCD.Web.GuardiaRelevo.Application.Interfaces;
+using RCD.Web.GuardiaRelevo.Domain.Constants;
 using RCD.Web.GuardiaRelevo.Domain.Models.Entities;
 using RCD.Web.GuardiaRelevo.Infrastructure.Data;
-using RCD.Web.GuardiaRelevo.Application.Interfaces;
 
 namespace RCD.Web.GuardiaRelevo.Infrastructure.Services;
 
 public class RelevoService : IRelevoService
 {
     private readonly GuardiaRelevoDbContext _context;
-
-    public RelevoService(GuardiaRelevoDbContext context)
+    private readonly IParticipanteService _participanteService;
+    public RelevoService(GuardiaRelevoDbContext context, IParticipanteService participanteService)
     {
         _context = context;
+        _participanteService = participanteService;
     }
 
     public async Task<RelevoDetalleResponse> GetDetalleAsync(int id, CancellationToken ct = default)
@@ -316,5 +319,80 @@ public class RelevoService : IRelevoService
 
         var request = new CrearRelevoRequest { ConfigTurnoId = configTurnoId, Fecha = hoy };
         return await CrearAsync(request, ct);
+    }
+
+    public async Task<RelevoActivoGuardiaResponse> ObtenerRelevoActivoParaGuardiaAsync(
+    int perfilId, CancellationToken ct)
+    {
+        // 1. Obtener el perfil y su turno base (solo para validar existencia)
+        var perfil = await _context.Perfiles
+            .FirstOrDefaultAsync(p => p.Id == perfilId && p.Activo, ct)
+            ?? throw new KeyNotFoundException("Perfil no encontrado.");
+
+        // 2. Obtener todas las configuraciones de turno activas
+        var turnos = await _context.ConfigTurnos
+            .Where(t => t.Activo)
+            .ToListAsync(ct);
+
+        // 3. Hora actual UTC (como está en el servicio)
+        var horaActual = TimeOnly.FromDateTime(DateTime.UtcNow);
+
+        // 4. Determinar qué turno está activo según la ventana horaria
+        var turnoActivo = turnos.FirstOrDefault(t =>
+            (horaActual >= t.HoraInicioSaliente && horaActual <= t.HoraFinSaliente) ||
+            (horaActual >= t.HoraInicioEntrante && horaActual <= t.HoraFinEntrante));
+
+        if (turnoActivo == null)
+            throw new InvalidOperationException(
+                $"La hora {horaActual:HH:mm} no coincide con ninguna ventana de relevo.");
+
+        // 5. Determinar el rol (Saliente/Entrante) usando la tabla AsignacionBase
+        //    Buscamos la asignación vigente para este turno y perfil
+        var asignacion = await _context.AsignacionesBase
+            .FirstOrDefaultAsync(a => a.ConfigTurnoId == turnoActivo.Id
+                && a.PerfilId == perfilId
+                && a.Activo
+                && DateOnly.FromDateTime(DateTime.UtcNow) >= a.FechaVigenciaDesde
+                && (a.FechaVigenciaHasta == null || DateOnly.FromDateTime(DateTime.UtcNow) <= a.FechaVigenciaHasta), ct);
+
+        if (asignacion == null)
+            throw new InvalidOperationException(
+                $"El guardia {perfil.NombreCompleto} no tiene asignación vigente para el turno {turnoActivo.Nombre}.");
+
+        string rol = asignacion.Rol;
+
+        // 6. Validar que la hora actual esté dentro de la ventana específica del rol
+        TimeOnly ventanaInicio, ventanaFin;
+        if (rol == RolParticipante.Saliente)
+        {
+            ventanaInicio = turnoActivo.HoraInicioSaliente;
+            ventanaFin = turnoActivo.HoraFinSaliente;
+        }
+        else
+        {
+            ventanaInicio = turnoActivo.HoraInicioEntrante;
+            ventanaFin = turnoActivo.HoraFinEntrante;
+        }
+
+        bool estaDentro = horaActual >= ventanaInicio && horaActual <= ventanaFin;
+
+        // 7. Asegurar la existencia del relevo y del participante
+        var relevo = await AsegurarRelevoHoyAsync(turnoActivo.Id, ct);
+        var participanteResponse = await _participanteService.AsegurarOParticipanteAsync(relevo.Id, perfilId, rol, ct);
+
+        // 8. Construir respuesta
+        var relevoHoy = await GetHoyAsync(turnoActivo.Id, ct);
+        return new RelevoActivoGuardiaResponse
+        {
+            Relevo = relevoHoy!,
+            ParticipanteId = participanteResponse.Id,
+            Rol = rol,
+            EstadoParticipante = participanteResponse.Estado,
+            VentanaInicio = ventanaInicio,
+            VentanaFin = ventanaFin,
+            EstaDentroVentana = estaDentro,
+            PuedeIniciar = participanteResponse.Estado == EstadoParticipante.Pendiente && estaDentro,
+            PuedeCerrar = participanteResponse.Estado == EstadoParticipante.EnCurso
+        };
     }
 }

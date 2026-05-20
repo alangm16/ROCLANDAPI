@@ -21,6 +21,7 @@ public class GuardiaRelevoDbContext : DbContext
     public DbSet<Participante> Participantes => Set<Participante>();
     public DbSet<ChecklistRespuesta> ChecklistRespuestas => Set<ChecklistRespuesta>();
     public DbSet<Incidencia> Incidencias => Set<Incidencia>();
+    public DbSet<AsignacionBase> AsignacionesBase => Set<AsignacionBase>();
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
@@ -69,6 +70,7 @@ public class GuardiaRelevoDbContext : DbContext
         ConfigurarParticipante(modelBuilder);
         ConfigurarChecklistRespuesta(modelBuilder);
         ConfigurarIncidencia(modelBuilder);
+        ConfigurarAsignacionBase(modelBuilder);
     }
 
     // ── Perfil ────────────────────────────────────────────────────────────────
@@ -286,6 +288,42 @@ public class GuardiaRelevoDbContext : DbContext
                 t.HasCheckConstraint("CK_INC_TipoOrigen", "TipoOrigen IN ('NoOk','Discrepancia')");
                 t.HasCheckConstraint("CK_INC_Estado", "Estado IN ('Abierta','Resuelta')");
             });
+        });
+    }
+
+    private static void ConfigurarAsignacionBase(ModelBuilder mb)
+    {
+        mb.Entity<AsignacionBase>(e =>
+        {
+            e.ToTable("TBL_ROCLAND_RELEVO_ASIGNACION_BASE");
+
+            e.HasKey(x => x.Id);
+
+            e.HasIndex(x => new { x.ConfigTurnoId, x.Rol, x.FechaVigenciaDesde })
+             .IsUnique()
+             .HasDatabaseName("UQ_AsignacionBase_TurnoRolFecha");
+
+            e.HasIndex(x => new { x.ConfigTurnoId, x.Rol })
+             .HasDatabaseName("IX_AsigBase_TurnoRol");
+
+            e.Property(x => x.Rol).HasMaxLength(20).IsRequired();
+            e.Property(x => x.FechaVigenciaDesde).HasColumnType("date");
+            e.Property(x => x.FechaVigenciaHasta).HasColumnType("date");
+            e.Property(x => x.FechaCreacion).HasColumnType("datetime2");
+
+            // Relaciones
+            e.HasOne(x => x.ConfigTurno)
+             .WithMany(t => t.Asignaciones)
+             .HasForeignKey(x => x.ConfigTurnoId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            e.HasOne(x => x.Perfil)
+             .WithMany(p => p.AsignacionesBase)
+             .HasForeignKey(x => x.PerfilId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            // Restricción CHECK (opcional, ya existe en BD)
+            e.ToTable(t => t.HasCheckConstraint("CK_ASIG_Rol", "Rol IN ('Saliente','Entrante')"));
         });
     }
 }

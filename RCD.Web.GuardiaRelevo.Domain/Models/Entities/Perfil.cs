@@ -10,4 +10,5 @@ public class Perfil : AuditableEntity
     public string? Turno { get; set; }
     public ICollection<Participante> Participantes { get; set; } = [];
     public ICollection<Incidencia> IncidenciasResueltas { get; set; } = [];
+    public ICollection<AsignacionBase> AsignacionesBase { get; set; } = [];
 }

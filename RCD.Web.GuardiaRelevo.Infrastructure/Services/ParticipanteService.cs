@@ -2,6 +2,7 @@
 using RCD.Web.GuardiaRelevo.Application.DTOs.ChecklistRespuesta;
 using RCD.Web.GuardiaRelevo.Application.DTOs.Participante;
 using RCD.Web.GuardiaRelevo.Application.Interfaces;
+using RCD.Web.GuardiaRelevo.Domain.Constants;
 using RCD.Web.GuardiaRelevo.Domain.Models.Entities;
 using RCD.Web.GuardiaRelevo.Infrastructure.Data;
 
@@ -99,7 +100,7 @@ public class ParticipanteService : IParticipanteService
         if (horaActual < ventanaInicio || horaActual > ventanaFin)
             throw new InvalidOperationException($"No estás dentro de la ventana horaria para iniciar el turno ({ventanaInicio} - {ventanaFin} UTC).");
 
-        participante.Estado = "EnCurso";
+        participante.Estado = EstadoParticipante.EnCurso;
         participante.FechaInicio = DateTime.UtcNow;
         participante.Observaciones = request.Observaciones;
         // ModificadoPor, FechaModificacion los asigna automáticamente el DbContext
@@ -123,7 +124,7 @@ public class ParticipanteService : IParticipanteService
 
         // Validar que la hora actual no supere la ventana de cierre
         var turno = participante.Relevo.ConfigTurno;
-        var ventanaFin = participante.Rol == "Saliente" ? turno.HoraFinSaliente : turno.HoraFinEntrante;
+        var ventanaFin = participante.Rol == RolParticipante.Saliente ? turno.HoraFinSaliente : turno.HoraFinEntrante;
         var horaActual = TimeOnly.FromDateTime(DateTime.UtcNow);
         if (horaActual > ventanaFin)
             throw new InvalidOperationException($"La ventana para cerrar el turno terminó a las {ventanaFin} UTC.");
@@ -133,7 +134,7 @@ public class ParticipanteService : IParticipanteService
             new GuardarRespuestasBatchRequest { Respuestas = request.Respuestas }, ct);
 
         // Actualizar datos del cierre
-        participante.Estado = "Completado";
+        participante.Estado = EstadoParticipante.Completado;
         participante.FechaFin = DateTime.UtcNow;
         participante.FirmaBase64 = request.FirmaBase64;
         participante.Observaciones = request.Observaciones;
@@ -141,7 +142,7 @@ public class ParticipanteService : IParticipanteService
         await _context.SaveChangesAsync(ct);
 
         // Solo generar incidencias cuando cierra el guardia ENTRANTE
-        if (participante.Rol == "Entrante")
+        if (participante.Rol == RolParticipante.Entrante)
         {
             await _respuestaService.GenerarIncidenciasAsync(participante.RelevoId, ct);
         }
@@ -160,10 +161,10 @@ public class ParticipanteService : IParticipanteService
         if (participante.Estado != "Pendiente" && participante.Estado != "EnCurso")
             return;
 
-        participante.Estado = "Expirado";
+        participante.Estado = EstadoParticipante.Expirado;
         participante.FechaFin = DateTime.UtcNow;
         // ModificadoPor = null (sistema), FechaModificacion automática
-        participante.ModificadoPor = null;
+        //participante.ModificadoPor = null;
         participante.FechaModificacion = DateTime.UtcNow;
 
         await _context.SaveChangesAsync(ct);

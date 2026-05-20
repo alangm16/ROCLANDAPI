@@ -13,4 +13,7 @@ public interface IRelevoService
     Task<RelevoDetalleResponse> ActualizarEstadoAsync(int id, ActualizarEstadoRelevoRequest request, CancellationToken ct = default);
     Task SincronizarEstadoAsync(int relevoId, CancellationToken ct = default);
     Task<RelevoDetalleResponse> AsegurarRelevoHoyAsync(int configTurnoId, CancellationToken ct = default);
+    Task<RelevoActivoGuardiaResponse> ObtenerRelevoActivoParaGuardiaAsync(
+    int perfilId,
+    CancellationToken ct = default);
 }

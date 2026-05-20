@@ -29,6 +29,7 @@ public static class GuardiaRelevoSetup
         services.AddScoped<IParticipanteService, ParticipanteService>();
         services.AddScoped<IPerfilService, PerfilService>();
         services.AddScoped<IRelevoService, RelevoService>();
+        services.AddScoped<IAsignacionBaseService, AsignacionBaseService>();
 
         return services;
     }
