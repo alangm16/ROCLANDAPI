@@ -1,4 +1,4 @@
-namespace RCD.Web.GuardiaRelevo.Application.DTOs.Common;
+namespace RCD.Web.GuardiaRelevo.Application.DTOs;
 
 /// <summary>
 /// Campos de auditoría comunes expuestos en los response DTOs

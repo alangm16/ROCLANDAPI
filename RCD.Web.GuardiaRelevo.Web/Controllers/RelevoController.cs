@@ -1,12 +1,10 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
-using RCD.Web.GuardiaRelevo.Application.DTOs.Common;
-using RCD.Web.GuardiaRelevo.Application.DTOs.Participante;
-using RCD.Web.GuardiaRelevo.Application.DTOs.Relevo;
 using RCD.Web.GuardiaRelevo.Web.Responses;
 using RCD.Shared.Kernel.Interfaces;
 using RCD.Web.GuardiaRelevo.Application.Interfaces;
+using RCD.Web.GuardiaRelevo.Application.DTOs;
 
 namespace RCD.Web.GuardiaRelevo.Web.Controllers;
 
@@ -16,31 +14,28 @@ namespace RCD.Web.GuardiaRelevo.Web.Controllers;
 [Authorize(Roles = "Gerente, Supervisor")]
 public class RelevoController : ControllerBase
 {
-    private readonly IRelevoService _relevoService;
-    private readonly IParticipanteService _participanteService;
+    private readonly IRelevoService _service;
     private readonly ICurrentUserService _currentUser;
     private readonly ILogger<RelevoController> _logger;
 
     public RelevoController(
-        IRelevoService relevoService,
-        IParticipanteService participanteService,
+        IRelevoService service,
         ICurrentUserService currentUser,
         ILogger<RelevoController> logger)
     {
-        _relevoService = relevoService;
-        _participanteService = participanteService;
+        _service = service;
         _currentUser = currentUser;
         _logger = logger;
     }
 
-    // ── Relevos ──────────────────────────────────────────────────────────────
+    // ── Relevos ──────────────────────────────────────────────
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<ApiResponse<RelevoDetalleResponse>>> GetDetalle(int id, CancellationToken ct)
+    public async Task<ActionResult<ApiResponse<RelevoDetalleResponse>>> GetRelevoDetalle(int id, CancellationToken ct)
     {
         try
         {
-            var result = await _relevoService.GetDetalleAsync(id, ct);
+            var result = await _service.GetRelevoDetalleAsync(id, ct);
             return Ok(ApiResponse<RelevoDetalleResponse>.Ok(result));
         }
         catch (KeyNotFoundException ex)
@@ -50,29 +45,28 @@ public class RelevoController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error obteniendo Relevo {Id}", id);
-            return StatusCode(500, ApiResponse<RelevoDetalleResponse>.Error("Error interno del servidor."));
+            return StatusCode(500, ApiResponse<RelevoDetalleResponse>.Error("Error interno."));
         }
     }
 
     [HttpGet("hoy")]
-    public async Task<ActionResult<ApiResponse<RelevoHoyResponse>>> GetHoy([FromQuery] int configTurnoId, CancellationToken ct)
+    public async Task<ActionResult<ApiResponse<RelevoHoyResponse>>> GetRelevoHoy([FromQuery] int configTurnoId, CancellationToken ct)
     {
-        var result = await _relevoService.GetHoyAsync(configTurnoId, ct);
-        if (result == null)
-            return NotFound(ApiResponse<RelevoHoyResponse>.Error("No hay relevo para el turno seleccionado hoy."));
-        return Ok(ApiResponse<RelevoHoyResponse>.Ok(result));
+        var result = await _service.GetRelevoHoyAsync(configTurnoId, ct);
+        return Ok(ApiResponse<RelevoHoyResponse>.Ok(result,
+            result == null ? "No hay relevo para el turno seleccionado hoy." : "Operación exitosa"));
     }
 
     [HttpGet("paged")]
-    public async Task<ActionResult<ApiResponse<PagedResult<RelevoListResponse>>>> GetPaged([FromQuery] FiltrarRelevosRequest filtro, CancellationToken ct)
+    public async Task<ActionResult<ApiResponse<PagedResult<RelevoListResponse>>>> GetRelevosPaged([FromQuery] FiltrarRelevosRequest filtro, CancellationToken ct)
     {
-        var result = await _relevoService.GetPagedAsync(filtro, ct);
+        var result = await _service.GetRelevosPagedAsync(filtro, ct);
         return Ok(ApiResponse<PagedResult<RelevoListResponse>>.Ok(result));
     }
 
     [HttpPost]
-    [Authorize(Roles = "Gerente")] // Solo Gerente puede crear relevos manualmente
-    public async Task<ActionResult<ApiResponse<RelevoDetalleResponse>>> Create(
+    [Authorize(Roles = "Gerente")]
+    public async Task<ActionResult<ApiResponse<RelevoDetalleResponse>>> CrearRelevo(
         [FromBody] CrearRelevoRequest request,
         CancellationToken ct)
     {
@@ -81,8 +75,8 @@ public class RelevoController : ControllerBase
 
         try
         {
-            var result = await _relevoService.CrearAsync(request, ct);
-            return CreatedAtAction(nameof(GetDetalle), new { id = result.Id }, ApiResponse<RelevoDetalleResponse>.Ok(result));
+            var result = await _service.CrearRelevoAsync(request, ct);
+            return CreatedAtAction(nameof(GetRelevoDetalle), new { id = result.Id }, ApiResponse<RelevoDetalleResponse>.Ok(result));
         }
         catch (InvalidOperationException ex)
         {
@@ -96,15 +90,15 @@ public class RelevoController : ControllerBase
     }
 
     [HttpPatch("{id}/estado")]
-    [Authorize(Roles = "Gerente, Supervisor")] // Cambio de estado permitido a supervisores
-    public async Task<ActionResult<ApiResponse<RelevoDetalleResponse>>> UpdateEstado(
+    [Authorize(Roles = "Gerente, Supervisor")]
+    public async Task<ActionResult<ApiResponse<RelevoDetalleResponse>>> ActualizarEstadoRelevo(
         int id,
         [FromBody] ActualizarEstadoRelevoRequest request,
         CancellationToken ct)
     {
         try
         {
-            var result = await _relevoService.ActualizarEstadoAsync(id, request, ct);
+            var result = await _service.ActualizarEstadoRelevoAsync(id, request, ct);
             return Ok(ApiResponse<RelevoDetalleResponse>.Ok(result));
         }
         catch (KeyNotFoundException ex)
@@ -122,17 +116,17 @@ public class RelevoController : ControllerBase
         }
     }
 
-    // ── Participantes anidados en Relevo ──────────────────────────────────────
+    // ── Participantes (anidados en Relevo) ───────────────────
 
     [HttpGet("{relevoId}/participantes")]
     public async Task<ActionResult<ApiResponse<IReadOnlyList<ParticipanteResponse>>>> GetParticipantesPorRelevo(int relevoId, CancellationToken ct)
     {
-        var result = await _participanteService.GetPorRelevoAsync(relevoId, ct);
+        var result = await _service.GetParticipantesPorRelevoAsync(relevoId, ct);
         return Ok(ApiResponse<IReadOnlyList<ParticipanteResponse>>.Ok(result));
     }
 
     [HttpPost("{relevoId}/participantes")]
-    [Authorize(Roles = "Gerente, Supervisor")] // Asignación permitida a supervisores
+    [Authorize(Roles = "Gerente, Supervisor")]
     public async Task<ActionResult<ApiResponse<ParticipanteResponse>>> AsignarParticipante(
         int relevoId,
         [FromBody] AsignarParticipanteRequest request,
@@ -143,7 +137,7 @@ public class RelevoController : ControllerBase
 
         try
         {
-            var result = await _participanteService.AsignarAsync(request, ct);
+            var result = await _service.AsignarParticipanteAsync(request, ct);
             return Ok(ApiResponse<ParticipanteResponse>.Ok(result));
         }
         catch (KeyNotFoundException ex)
@@ -161,8 +155,6 @@ public class RelevoController : ControllerBase
         }
     }
 
-    // ── Nota: Iniciar/Cerrar participante normalmente lo hará el propio guardia desde el controlador móvil.
-    // Aquí los dejamos por si se requiere desde el panel web, pero se restringen a Gerente/Supervisor.
     [HttpPut("participantes/{participanteId}/iniciar")]
     [Authorize(Roles = "Gerente, Supervisor")]
     public async Task<ActionResult<ApiResponse<ParticipanteResponse>>> IniciarParticipante(
@@ -172,7 +164,7 @@ public class RelevoController : ControllerBase
     {
         try
         {
-            var result = await _participanteService.IniciarAsync(participanteId, request, ct);
+            var result = await _service.IniciarParticipanteAsync(participanteId, request, ct);
             return Ok(ApiResponse<ParticipanteResponse>.Ok(result));
         }
         catch (KeyNotFoundException ex)
@@ -199,7 +191,7 @@ public class RelevoController : ControllerBase
     {
         try
         {
-            var result = await _participanteService.CerrarAsync(participanteId, request, ct);
+            var result = await _service.CerrarParticipanteAsync(participanteId, request, ct);
             return Ok(ApiResponse<ParticipanteResponse>.Ok(result));
         }
         catch (KeyNotFoundException ex)

@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
-using RCD.Web.GuardiaRelevo.Application.DTOs.Incidencia;
+using RCD.Web.GuardiaRelevo.Application.DTOs;
 using RCD.Web.GuardiaRelevo.Application.Interfaces;
 
 namespace RCD.Mob.GuardiaRelevo.Web.Controllers;
@@ -15,19 +15,13 @@ public class IncidenciaController : ControllerBase
     private readonly IIncidenciaService _incidenciaService;
     private readonly ILogger<IncidenciaController> _logger;
 
-    public IncidenciaController(
-        IIncidenciaService incidenciaService,
-        ILogger<IncidenciaController> logger)
+    public IncidenciaController(IIncidenciaService incidenciaService, ILogger<IncidenciaController> logger)
     {
         _incidenciaService = incidenciaService;
         _logger = logger;
     }
 
-    // ── GET /incidencia/relevo/{relevoId} ─────────────────────────────────────
-    /// <summary>
-    /// Devuelve todas las incidencias de un relevo específico.
-    /// Alimenta la sección de incidencias en la pantalla de detalle del relevo.
-    /// </summary>
+    // ── GET /incidencia/relevo/{relevoId} ────────────────────────────────────
     [HttpGet("relevo/{relevoId:int}")]
     public async Task<IActionResult> GetPorRelevo(int relevoId, CancellationToken ct)
     {
@@ -35,10 +29,7 @@ public class IncidenciaController : ControllerBase
         return Ok(incidencias);
     }
 
-    // ── GET /incidencia/{id} ──────────────────────────────────────────────────
-    /// <summary>
-    /// Devuelve el detalle completo de una incidencia, incluyendo datos de resolución.
-    /// </summary>
+    // ── GET /incidencia/{id} ─────────────────────────────────────────────────
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetDetalle(int id, CancellationToken ct)
     {
@@ -54,15 +45,9 @@ public class IncidenciaController : ControllerBase
         }
     }
 
-    // ── POST /incidencia ──────────────────────────────────────────────────────
-    /// <summary>
-    /// Crea una incidencia manual desde la app (foto opcional en Base64).
-    /// TipoOrigen: NoOk | Discrepancia.
-    /// </summary>
+    // ── POST /incidencia ─────────────────────────────────────────────────────
     [HttpPost]
-    public async Task<IActionResult> Crear(
-        [FromBody] CrearIncidenciaRequest request,
-        CancellationToken ct)
+    public async Task<IActionResult> Crear([FromBody] CrearIncidenciaRequest request, CancellationToken ct)
     {
         try
         {
@@ -76,16 +61,9 @@ public class IncidenciaController : ControllerBase
         }
     }
 
-    // ── PUT /incidencia/{id} ──────────────────────────────────────────────────
-    /// <summary>
-    /// Actualiza descripción y/o foto de una incidencia abierta.
-    /// Solo disponible mientras el relevo está EnCurso.
-    /// </summary>
+    // ── PUT /incidencia/{id} ─────────────────────────────────────────────────
     [HttpPut("{id:int}")]
-    public async Task<IActionResult> Actualizar(
-        int id,
-        [FromBody] ActualizarIncidenciaRequest request,
-        CancellationToken ct)
+    public async Task<IActionResult> Actualizar(int id, [FromBody] ActualizarIncidenciaRequest request, CancellationToken ct)
     {
         try
         {

@@ -1,10 +1,10 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
-using RCD.Web.GuardiaRelevo.Application.DTOs.Perfil;
 using RCD.Web.GuardiaRelevo.Web.Responses;
 using RCD.Shared.Kernel.Interfaces;
 using RCD.Web.GuardiaRelevo.Application.Interfaces;
+using RCD.Web.GuardiaRelevo.Application.DTOs;
 
 namespace RCD.Web.GuardiaRelevo.Web.Controllers;
 [ApiController]
@@ -64,6 +64,14 @@ public class PerfilController : ControllerBase
             _logger.LogError(ex, "Error obteniendo Perfil para usuario {UserId}", superAdminUsuarioId);
             return StatusCode(500, ApiResponse<PerfilResponse>.Error("Error interno."));
         }
+    }
+
+    [HttpGet("usuarios-asignados")]
+    [Authorize(Roles = "Gerente, Supervisor")]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<UsuarioSuperAdminAsignadoDto>>>> GetUsuariosAsignados(CancellationToken ct)
+    {
+        var result = await _service.GetUsuariosAsignadosAProyectoAsync(ct);
+        return Ok(ApiResponse<IReadOnlyList<UsuarioSuperAdminAsignadoDto>>.Ok(result));
     }
 
     [HttpGet("activos")]

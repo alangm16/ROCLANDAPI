@@ -1,8 +1,6 @@
-using RCD.Web.GuardiaRelevo.Application.DTOs.Common;
-using RCD.Web.GuardiaRelevo.Application.DTOs.ChecklistRespuesta;
 using System.ComponentModel.DataAnnotations;
 
-namespace RCD.Web.GuardiaRelevo.Application.DTOs.Participante;
+namespace RCD.Web.GuardiaRelevo.Application.DTOs;
 // ── Request ──────────────────────────────────────────────────────────────────
 
 public class AsignarParticipanteRequest

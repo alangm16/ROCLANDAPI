@@ -4,9 +4,11 @@ using RCD.Web.GuardiaRelevo.Domain.Models.Entities.Base;
 using RCD.Shared.Kernel.Interfaces;
 
 namespace RCD.Web.GuardiaRelevo.Infrastructure.Data;
+
 public class GuardiaRelevoDbContext : DbContext
 {
     private readonly ICurrentUserService _currentUserService;
+
     public GuardiaRelevoDbContext(DbContextOptions<GuardiaRelevoDbContext> options, ICurrentUserService currentUserService)
         : base(options)
     {
@@ -22,7 +24,11 @@ public class GuardiaRelevoDbContext : DbContext
     public DbSet<ChecklistRespuesta> ChecklistRespuestas => Set<ChecklistRespuesta>();
     public DbSet<Incidencia> Incidencias => Set<Incidencia>();
     public DbSet<AsignacionBase> AsignacionesBase => Set<AsignacionBase>();
+    public DbSet<RelevoResumenDia> RelevosResumen => Set<RelevoResumenDia>();
+    public DbSet<ConfiguracionApp> ConfiguracionApp => Set<ConfiguracionApp>();
+    public DbSet<DiscrepanciaResumen> DiscrepanciasResumen => Set<DiscrepanciaResumen>();
 
+    // ── SaveChanges con auditoría ─────────────────────────────────────────────
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         var userId = _currentUserService.GetUserId();
@@ -45,7 +51,6 @@ public class GuardiaRelevoDbContext : DbContext
                     break;
 
                 case EntityState.Deleted:
-                    // Soft delete
                     entry.State = EntityState.Modified;
                     entry.Entity.Activo = false;
                     entry.Entity.FechaModificacion = DateTime.UtcNow;
@@ -57,8 +62,7 @@ public class GuardiaRelevoDbContext : DbContext
         return base.SaveChangesAsync(cancellationToken);
     }
 
-
-    // ── Configuración ─────────────────────────────────────────────────────────
+    // ── Configuración de modelos ─────────────────────────────────────────────
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -71,6 +75,8 @@ public class GuardiaRelevoDbContext : DbContext
         ConfigurarChecklistRespuesta(modelBuilder);
         ConfigurarIncidencia(modelBuilder);
         ConfigurarAsignacionBase(modelBuilder);
+        ConfigurarConfiguracionApp(modelBuilder);          
+        ConfigurarVistas(modelBuilder);                     
     }
 
     // ── Perfil ────────────────────────────────────────────────────────────────
@@ -79,7 +85,6 @@ public class GuardiaRelevoDbContext : DbContext
         mb.Entity<Perfil>(e =>
         {
             e.ToTable("TBL_ROCLAND_RELEVO_PERFILES");
-
             e.HasKey(x => x.Id);
 
             e.HasIndex(x => x.SuperAdminUsuarioId)
@@ -92,11 +97,9 @@ public class GuardiaRelevoDbContext : DbContext
             e.Property(x => x.FechaCreacion).HasColumnType("datetime2");
             e.Property(x => x.FechaModificacion).HasColumnType("datetime2");
 
-            e.ToTable(t => t.HasCheckConstraint(
-                "CK_PERFILES_Turno",
+            e.ToTable(t => t.HasCheckConstraint("CK_PERFILES_Turno",
                 "Turno IS NULL OR Turno IN ('Diurno','Nocturno','Mixto')"));
 
-            // Relaciones inversas (sin FK real a SuperAdmin)
             e.HasMany(x => x.Participantes)
              .WithOne(x => x.Perfil)
              .HasForeignKey(x => x.PerfilId)
@@ -115,17 +118,19 @@ public class GuardiaRelevoDbContext : DbContext
         mb.Entity<ConfigTurno>(e =>
         {
             e.ToTable("TBL_ROCLAND_RELEVO_CONFIG_TURNOS");
-
             e.HasKey(x => x.Id);
 
-            e.HasIndex(x => x.Nombre)
-             .IsUnique();
+            e.HasIndex(x => x.Nombre).IsUnique();
 
             e.Property(x => x.Nombre).HasMaxLength(30).IsRequired();
             e.Property(x => x.HoraInicioSaliente).HasColumnType("time");
             e.Property(x => x.HoraFinSaliente).HasColumnType("time");
             e.Property(x => x.HoraInicioEntrante).HasColumnType("time");
             e.Property(x => x.HoraFinEntrante).HasColumnType("time");
+            e.Property(x => x.HoraInicioSalientePrueba).HasColumnType("time");
+            e.Property(x => x.HoraFinSalientePrueba).HasColumnType("time");
+            e.Property(x => x.HoraInicioEntrantePrueba).HasColumnType("time");
+            e.Property(x => x.HoraFinEntrantePrueba).HasColumnType("time");
             e.Property(x => x.FechaCreacion).HasColumnType("datetime2");
             e.Property(x => x.FechaModificacion).HasColumnType("datetime2");
 
@@ -142,7 +147,6 @@ public class GuardiaRelevoDbContext : DbContext
         mb.Entity<ChecklistPunto>(e =>
         {
             e.ToTable("TBL_ROCLAND_RELEVO_CHECKLIST_PUNTOS");
-
             e.HasKey(x => x.Id);
 
             e.Property(x => x.Categoria).HasMaxLength(100).IsRequired();
@@ -169,7 +173,6 @@ public class GuardiaRelevoDbContext : DbContext
         mb.Entity<Relevo>(e =>
         {
             e.ToTable("TBL_ROCLAND_RELEVO_RELEVOS");
-
             e.HasKey(x => x.Id);
 
             e.HasIndex(x => new { x.ConfigTurnoId, x.Fecha })
@@ -184,8 +187,7 @@ public class GuardiaRelevoDbContext : DbContext
             e.Property(x => x.FechaCreacion).HasColumnType("datetime2");
             e.Property(x => x.FechaModificacion).HasColumnType("datetime2");
 
-            e.ToTable(t => t.HasCheckConstraint(
-                "CK_RELEVOS_Estado",
+            e.ToTable(t => t.HasCheckConstraint("CK_RELEVOS_Estado",
                 "Estado IN ('Pendiente','EnCurso','Completado','Incompleto')"));
 
             e.HasMany(x => x.Participantes)
@@ -206,7 +208,6 @@ public class GuardiaRelevoDbContext : DbContext
         mb.Entity<Participante>(e =>
         {
             e.ToTable("TBL_ROCLAND_RELEVO_PARTICIPANTES");
-
             e.HasKey(x => x.Id);
 
             e.HasIndex(x => new { x.RelevoId, x.Rol })
@@ -244,7 +245,6 @@ public class GuardiaRelevoDbContext : DbContext
         mb.Entity<ChecklistRespuesta>(e =>
         {
             e.ToTable("TBL_ROCLAND_RELEVO_CHECKLIST_RESPUESTAS");
-
             e.HasKey(x => x.Id);
 
             e.HasIndex(x => new { x.ParticipanteId, x.PuntoId })
@@ -253,8 +253,6 @@ public class GuardiaRelevoDbContext : DbContext
 
             e.Property(x => x.Comentario).HasMaxLength(500);
             e.Property(x => x.FechaRespuesta).HasColumnType("datetime2");
-
-            // Las FK se configuran desde los lados Participante y ChecklistPunto
         });
     }
 
@@ -264,7 +262,6 @@ public class GuardiaRelevoDbContext : DbContext
         mb.Entity<Incidencia>(e =>
         {
             e.ToTable("TBL_ROCLAND_RELEVO_INCIDENCIAS");
-
             e.HasKey(x => x.Id);
 
             e.HasIndex(x => x.Estado)
@@ -291,12 +288,12 @@ public class GuardiaRelevoDbContext : DbContext
         });
     }
 
+    // ── AsignacionBase ────────────────────────────────────────────────────────
     private static void ConfigurarAsignacionBase(ModelBuilder mb)
     {
         mb.Entity<AsignacionBase>(e =>
         {
             e.ToTable("TBL_ROCLAND_RELEVO_ASIGNACION_BASE");
-
             e.HasKey(x => x.Id);
 
             e.HasIndex(x => new { x.ConfigTurnoId, x.Rol, x.FechaVigenciaDesde })
@@ -311,7 +308,6 @@ public class GuardiaRelevoDbContext : DbContext
             e.Property(x => x.FechaVigenciaHasta).HasColumnType("date");
             e.Property(x => x.FechaCreacion).HasColumnType("datetime2");
 
-            // Relaciones
             e.HasOne(x => x.ConfigTurno)
              .WithMany(t => t.Asignaciones)
              .HasForeignKey(x => x.ConfigTurnoId)
@@ -322,8 +318,76 @@ public class GuardiaRelevoDbContext : DbContext
              .HasForeignKey(x => x.PerfilId)
              .OnDelete(DeleteBehavior.Restrict);
 
-            // Restricción CHECK (opcional, ya existe en BD)
             e.ToTable(t => t.HasCheckConstraint("CK_ASIG_Rol", "Rol IN ('Saliente','Entrante')"));
         });
+    }
+
+    // Configuración de ConfiguracionApp
+    private static void ConfigurarConfiguracionApp(ModelBuilder mb)
+    {
+        mb.Entity<ConfiguracionApp>(e =>
+        {
+            e.ToTable("TBL_ROCLAND_RELEVO_CONFIG_APP");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever(); // Id fijo = 1
+
+            e.Property(x => x.ZonaHoraria).HasMaxLength(60).IsRequired();
+            e.Property(x => x.OffsetUTCMinutos).IsRequired();
+            e.Property(x => x.ModoActivo).HasMaxLength(20).IsRequired();
+            e.Property(x => x.SoloLunesViernes).IsRequired();
+            e.Property(x => x.FechaModificacion).HasColumnType("datetime2");
+
+            // Relaciones con Perfil (ambas opcionales)
+            e.HasOne(x => x.GuardiaA)
+             .WithMany()
+             .HasForeignKey(x => x.GuardiaA_PerfilId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            e.HasOne(x => x.GuardiaB)
+             .WithMany()
+             .HasForeignKey(x => x.GuardiaB_PerfilId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            // Restricción de fila única (Id = 1)
+            e.ToTable(t => t.HasCheckConstraint("CK_CONFIG_APP_SingleRow", "[Id] = 1"));
+        });
+    }
+
+    // Configuración de vistas
+    private static void ConfigurarVistas(ModelBuilder mb)
+    {
+        // Vista existente
+        mb.Entity<RelevoResumenDia>(e =>
+        {
+            e.ToView("VW_ROCLAND_RELEVO_RESUMEN_DIA");
+            e.HasNoKey();
+        });
+
+        // Nueva vista de discrepancias
+        mb.Entity<DiscrepanciaResumen>(e =>
+        {
+            e.ToView("VW_ROCLAND_RELEVO_DISCREPANCIAS");
+            e.HasNoKey();
+        });
+    }
+
+    // ── Método auxiliar para obtener hora local de Torreón (opcional) ─────────
+    // Esto es solo para consultas ad-hoc; la lógica de negocio debe usar un servicio.
+    public static DateTime GetHoraLocal()
+    {
+        const string windowsZone = "Central Standard Time";
+        const string linuxZone = "America/Mexico_City";
+        TimeZoneInfo tz;
+
+        try
+        {
+            tz = TimeZoneInfo.FindSystemTimeZoneById(windowsZone);
+        }
+        catch (TimeZoneNotFoundException)
+        {
+            tz = TimeZoneInfo.FindSystemTimeZoneById(linuxZone);
+        }
+
+        return TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, tz);
     }
 }

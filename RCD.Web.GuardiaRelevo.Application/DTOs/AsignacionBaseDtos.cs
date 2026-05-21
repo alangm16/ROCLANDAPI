@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace RCD.Web.GuardiaRelevo.Application.DTOs.AsignacionBase;
+namespace RCD.Web.GuardiaRelevo.Application.DTOs;
 
 // ── Request ──────────────────────────────────────────────────────────────────
 

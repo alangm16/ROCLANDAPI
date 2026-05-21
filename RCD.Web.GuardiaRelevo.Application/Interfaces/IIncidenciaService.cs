@@ -1,6 +1,5 @@
 // IIncidenciaService.cs
-using RCD.Web.GuardiaRelevo.Application.DTOs.Common;
-using RCD.Web.GuardiaRelevo.Application.DTOs.Incidencia;
+using RCD.Web.GuardiaRelevo.Application.DTOs;
 
 namespace RCD.Web.GuardiaRelevo.Application.Interfaces;
 

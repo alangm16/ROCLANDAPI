@@ -1,11 +1,10 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
-using RCD.Web.GuardiaRelevo.Application.DTOs.Common;
-using RCD.Web.GuardiaRelevo.Application.DTOs.Incidencia;
 using RCD.Web.GuardiaRelevo.Web.Responses;
 using RCD.Shared.Kernel.Interfaces;
 using RCD.Web.GuardiaRelevo.Application.Interfaces;
+using RCD.Web.GuardiaRelevo.Application.DTOs;
 
 namespace RCD.Web.GuardiaRelevo.Web.Controllers;
 [ApiController]

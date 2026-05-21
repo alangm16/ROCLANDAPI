@@ -1,9 +1,6 @@
-using RCD.Web.GuardiaRelevo.Application.DTOs.Common;
-using RCD.Web.GuardiaRelevo.Application.DTOs.Participante;
-using RCD.Web.GuardiaRelevo.Application.DTOs.Incidencia;
 using System.ComponentModel.DataAnnotations;
 
-namespace RCD.Web.GuardiaRelevo.Application.DTOs.Relevo;
+namespace RCD.Web.GuardiaRelevo.Application.DTOs;
 
 // ── Request ──────────────────────────────────────────────────────────────────
 

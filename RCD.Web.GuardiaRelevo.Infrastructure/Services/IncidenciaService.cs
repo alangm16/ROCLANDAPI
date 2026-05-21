@@ -1,6 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using RCD.Web.GuardiaRelevo.Application.DTOs.Common;
-using RCD.Web.GuardiaRelevo.Application.DTOs.Incidencia;
+using RCD.Web.GuardiaRelevo.Application.DTOs;
 using RCD.Web.GuardiaRelevo.Application.Interfaces;
 using RCD.Web.GuardiaRelevo.Domain.Models.Entities;
 using RCD.Web.GuardiaRelevo.Infrastructure.Data;
@@ -43,27 +42,31 @@ public class IncidenciaService : IIncidenciaService
 
     public async Task<PagedResult<IncidenciaListResponse>> GetPagedAsync(FiltrarIncidenciasRequest filtro, CancellationToken ct = default)
     {
-        var query = _context.Incidencias
-            .AsNoTracking()
-            .Include(i => i.Punto)
+        // 1. Query base sobre la entidad (no el DTO)
+        var queryBase = _context.Incidencias
             .Include(i => i.Relevo)
+            .Include(i => i.Punto)
             .Where(i => i.Activo);
 
+        // 2. Aplicar filtros usando las propiedades de la entidad
         if (filtro.RelevoId.HasValue)
-            query = query.Where(i => i.RelevoId == filtro.RelevoId.Value);
+            queryBase = queryBase.Where(i => i.RelevoId == filtro.RelevoId.Value);
         if (filtro.PuntoId.HasValue)
-            query = query.Where(i => i.PuntoId == filtro.PuntoId.Value);
+            queryBase = queryBase.Where(i => i.PuntoId == filtro.PuntoId.Value);
         if (!string.IsNullOrEmpty(filtro.TipoOrigen))
-            query = query.Where(i => i.TipoOrigen == filtro.TipoOrigen);
+            queryBase = queryBase.Where(i => i.TipoOrigen == filtro.TipoOrigen);
         if (!string.IsNullOrEmpty(filtro.Estado))
-            query = query.Where(i => i.Estado == filtro.Estado);
+            queryBase = queryBase.Where(i => i.Estado == filtro.Estado);
         if (filtro.FechaDesde.HasValue)
-            query = query.Where(i => i.Relevo.Fecha >= filtro.FechaDesde.Value);
+            queryBase = queryBase.Where(i => i.Relevo.Fecha >= filtro.FechaDesde.Value);
         if (filtro.FechaHasta.HasValue)
-            query = query.Where(i => i.Relevo.Fecha <= filtro.FechaHasta.Value);
+            queryBase = queryBase.Where(i => i.Relevo.Fecha <= filtro.FechaHasta.Value);
 
-        var total = await query.CountAsync(ct);
-        var items = await query
+        // 3. Total de registros (sin paginación)
+        var total = await queryBase.CountAsync(ct);
+
+        // 4. Proyección a DTO después de aplicar filtros, con paginación
+        var items = await queryBase
             .OrderByDescending(i => i.FechaCreacion)
             .Skip((filtro.Page - 1) * filtro.PageSize)
             .Take(filtro.PageSize)
@@ -72,7 +75,7 @@ public class IncidenciaService : IIncidenciaService
                 Id = i.Id,
                 RelevoId = i.RelevoId,
                 FechaRelevo = i.Relevo.Fecha,
-                NombrePunto = i.Punto!.Nombre,
+                NombrePunto = i.Punto.Nombre,
                 CategoriaPunto = i.Punto.Categoria,
                 TipoOrigen = i.TipoOrigen,
                 Estado = i.Estado,

@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using RCD.Web.GuardiaRelevo.Application.Interfaces;
 using RCD.Web.GuardiaRelevo.Infrastructure.Data;
 using RCD.Web.GuardiaRelevo.Infrastructure.Services;
+using RCD.Web.GuardiaRelevo.Infrastructure.Time;
 namespace RCD.Web.GuardiaRelevo.Infrastructure;
 
 public static class GuardiaRelevoSetup
@@ -20,16 +21,15 @@ public static class GuardiaRelevoSetup
             )
         );
 
-        // Repositorios
-        services.AddScoped<IAuthService, AuthService>();
-        services.AddScoped<IChecklistPuntoService, ChecklistPuntoService>();
-        services.AddScoped<IChecklistRespuestaService, ChecklistRespuestaService>();
-        services.AddScoped<IConfigTurnoService, ConfigTurnoService>();
+        services.AddScoped<IAppConfigService, AppConfigService>();
+        services.AddScoped<IChecklistService, ChecklistService>();
+        services.AddScoped<IGeneracionRelevoService, GeneracionRelevoService>();
         services.AddScoped<IIncidenciaService, IncidenciaService>();
-        services.AddScoped<IParticipanteService, ParticipanteService>();
         services.AddScoped<IPerfilService, PerfilService>();
         services.AddScoped<IRelevoService, RelevoService>();
-        services.AddScoped<IAsignacionBaseService, AsignacionBaseService>();
+        services.AddScoped<IRondinService, RondinService>();
+        services.AddScoped<ITurnoConfiguracionService, TurnoConfiguracionService>();
+        services.AddScoped<ITorreonDateTimeProvider, TorreonDateTimeProvider>();
 
         return services;
     }

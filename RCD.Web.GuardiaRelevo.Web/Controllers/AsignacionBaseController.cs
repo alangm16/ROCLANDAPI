@@ -1,10 +1,10 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
-using RCD.Web.GuardiaRelevo.Application.DTOs.AsignacionBase;
 using RCD.Web.GuardiaRelevo.Web.Responses;
 using RCD.Shared.Kernel.Interfaces;
 using RCD.Web.GuardiaRelevo.Application.Interfaces;
+using RCD.Web.GuardiaRelevo.Application.DTOs;
 
 namespace RCD.Web.GuardiaRelevo.Web.Controllers;
 
@@ -14,12 +14,12 @@ namespace RCD.Web.GuardiaRelevo.Web.Controllers;
 [Authorize(Roles = "Gerente, Supervisor")]
 public class AsignacionBaseController : ControllerBase
 {
-    private readonly IAsignacionBaseService _service;
+    private readonly ITurnoConfiguracionService _service;
     private readonly ICurrentUserService _currentUser;
     private readonly ILogger<AsignacionBaseController> _logger;
 
     public AsignacionBaseController(
-        IAsignacionBaseService service,
+        ITurnoConfiguracionService service,
         ICurrentUserService currentUser,
         ILogger<AsignacionBaseController> logger)
     {
@@ -28,13 +28,12 @@ public class AsignacionBaseController : ControllerBase
         _logger = logger;
     }
 
-    // ── Lectura (Gerente y Supervisor) ──
     [HttpGet("{id}")]
     public async Task<ActionResult<ApiResponse<AsignacionBaseResponse>>> GetById(int id, CancellationToken ct)
     {
         try
         {
-            var result = await _service.GetByIdAsync(id, ct);
+            var result = await _service.GetAsignacionBaseByIdAsync(id, ct);
             return Ok(ApiResponse<AsignacionBaseResponse>.Ok(result));
         }
         catch (KeyNotFoundException ex)
@@ -44,25 +43,24 @@ public class AsignacionBaseController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error obteniendo AsignacionBase {Id}", id);
-            return StatusCode(500, ApiResponse<AsignacionBaseResponse>.Error("Error interno del servidor."));
+            return StatusCode(500, ApiResponse<AsignacionBaseResponse>.Error("Error interno."));
         }
     }
 
     [HttpGet("vigentes")]
     public async Task<ActionResult<ApiResponse<IReadOnlyList<AsignacionBaseSummaryResponse>>>> GetVigentes(CancellationToken ct)
     {
-        var result = await _service.GetVigentesAsync(ct);
+        var result = await _service.GetAsignacionesVigentesAsync(ct);
         return Ok(ApiResponse<IReadOnlyList<AsignacionBaseSummaryResponse>>.Ok(result));
     }
 
     [HttpGet("turno/{configTurnoId}")]
     public async Task<ActionResult<ApiResponse<IReadOnlyList<AsignacionBaseResponse>>>> GetPorTurno(int configTurnoId, CancellationToken ct)
     {
-        var result = await _service.GetPorTurnoAsync(configTurnoId, ct);
+        var result = await _service.GetAsignacionesPorTurnoAsync(configTurnoId, ct);
         return Ok(ApiResponse<IReadOnlyList<AsignacionBaseResponse>>.Ok(result));
     }
 
-    // ── Escritura (solo Gerente) ──
     [HttpPost]
     [Authorize(Roles = "Gerente")]
     public async Task<ActionResult<ApiResponse<AsignacionBaseResponse>>> Create(
@@ -74,8 +72,8 @@ public class AsignacionBaseController : ControllerBase
 
         try
         {
-            var creadoPor = _currentUser.GetUserId(); // asumiendo que devuelve int? o int
-            var result = await _service.CrearAsync(request, creadoPor, ct);
+            var creadoPor = _currentUser.GetUserId();
+            var result = await _service.CrearAsignacionBaseAsync(request, creadoPor, ct);
             return CreatedAtAction(nameof(GetById), new { id = result.Id }, ApiResponse<AsignacionBaseResponse>.Ok(result));
         }
         catch (KeyNotFoundException ex)
@@ -105,7 +103,7 @@ public class AsignacionBaseController : ControllerBase
 
         try
         {
-            var result = await _service.ActualizarAsync(id, request, ct);
+            var result = await _service.ActualizarAsignacionBaseAsync(id, request, ct);
             return Ok(ApiResponse<AsignacionBaseResponse>.Ok(result));
         }
         catch (KeyNotFoundException ex)
@@ -129,7 +127,7 @@ public class AsignacionBaseController : ControllerBase
     {
         try
         {
-            await _service.DesactivarAsync(id, ct);
+            await _service.DesactivarAsignacionBaseAsync(id, ct);
             return Ok(ApiResponse<object>.Ok(null, "Asignación desactivada correctamente"));
         }
         catch (KeyNotFoundException ex)

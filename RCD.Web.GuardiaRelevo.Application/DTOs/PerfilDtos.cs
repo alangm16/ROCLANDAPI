@@ -1,7 +1,6 @@
-using RCD.Web.GuardiaRelevo.Application.DTOs.Common;
 using System.ComponentModel.DataAnnotations;
 
-namespace RCD.Web.GuardiaRelevo.Application.DTOs.Perfil;
+namespace RCD.Web.GuardiaRelevo.Application.DTOs;
 
 // ── Request ──────────────────────────────────────────────────────────────────
 
@@ -53,4 +52,15 @@ public class PerfilSummaryResponse
     public string? NumeroEmpleado { get; set; }
     public string? Turno { get; set; }
     public bool Activo { get; set; }
+}
+
+public class UsuarioSuperAdminAsignadoDto
+{
+    public int SuperAdminUsuarioId { get; set; }
+    public string NombreCompleto { get; set; } = string.Empty;
+    public string Username { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string RolProyecto { get; set; } = string.Empty;  // Guardia, Supervisor, Gerente
+    public bool TienePerfilLocal { get; set; }               // si ya existe en TBL_ROCLAND_RELEVO_PERFILES
+    public int? PerfilLocalId { get; set; }                  // Id del perfil si existe
 }

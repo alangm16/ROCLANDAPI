@@ -1,4 +1,4 @@
-namespace RCD.Web.GuardiaRelevo.Application.DTOs.Common;
+namespace RCD.Web.GuardiaRelevo.Application.DTOs;
 
 /// <summary>
 /// Envoltorio genérico para respuestas paginadas.
