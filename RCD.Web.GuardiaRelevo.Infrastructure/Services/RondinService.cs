@@ -121,53 +121,100 @@ public class RondinService : IRondinService
         };
     }
 
-    public async Task<GuardarRespuestaResponse> GuardarRespuestaAsync(int participanteId, int puntoId, bool respuesta, string? comentario = null, int? creadoPor = null, CancellationToken ct = default)
+    public async Task<GuardarRespuestaResponse> GuardarRespuestaAsync(
+    int participanteId,
+    int puntoId,
+    bool respuesta,
+    string? comentario = null,
+    int? creadoPor = null,
+    CancellationToken ct = default)
     {
+        var returnCodeParam = new SqlParameter
+        {
+            ParameterName = "@ReturnCode",
+            SqlDbType = SqlDbType.Int,
+            Direction = ParameterDirection.ReturnValue
+        };
+
+        var mensajeParam = new SqlParameter("@Mensaje", SqlDbType.NVarChar, 200)
+        {
+            Direction = ParameterDirection.Output
+        };
+
         var parameters = new[]
         {
-            new SqlParameter("@ParticipanteId", participanteId),
-            new SqlParameter("@PuntoId", puntoId),
-            new SqlParameter("@Respuesta", respuesta),
-            new SqlParameter("@Comentario", (object?)comentario ?? DBNull.Value),
-            new SqlParameter("@CreadoPor", (object?)creadoPor ?? DBNull.Value),
-            new SqlParameter("@Mensaje", SqlDbType.NVarChar, 200) { Direction = ParameterDirection.Output }
-        };
-        var resultCode = await _context.Database.ExecuteSqlRawAsync(
-            "EXEC SP_ROCLAND_RELEVO_INSERTAR_RESPUESTA @ParticipanteId, @PuntoId, @Respuesta, @Comentario, @CreadoPor, @Mensaje OUTPUT",
-            parameters, ct);
-        var mensaje = parameters.First(p => p.ParameterName == "@Mensaje").Value as string ?? "";
+        new SqlParameter("@ParticipanteId", participanteId),
+        new SqlParameter("@PuntoId", puntoId),
+        new SqlParameter("@Respuesta", respuesta),
+        new SqlParameter("@Comentario", (object?)comentario ?? DBNull.Value),
+        new SqlParameter("@CreadoPor", (object?)creadoPor ?? DBNull.Value),
+        mensajeParam,
+        returnCodeParam
+    };
+
+        await _context.Database.ExecuteSqlRawAsync(@"
+        DECLARE @ReturnCode INT;
+
+        EXEC @ReturnCode = SP_ROCLAND_RELEVO_INSERTAR_RESPUESTA
+            @ParticipanteId,
+            @PuntoId,
+            @Respuesta,
+            @Comentario,
+            @CreadoPor,
+            @Mensaje OUTPUT;
+
+        SELECT @ReturnCode;
+    ", parameters, ct);
+
+        var codigo = (int)returnCodeParam.Value;
+        var mensaje = mensajeParam.Value as string ?? string.Empty;
+
         return new GuardarRespuestaResponse
         {
-            Exito = resultCode == 0,
-            CodigoRetorno = resultCode,
+            Exito = codigo == 0,
+            CodigoRetorno = codigo,
             Mensaje = mensaje,
-            RespuestaId = null // El SP no retorna el Id de la respuesta, pero se puede obtener si se modifica.
+            RespuestaId = null
         };
     }
 
-    public async Task<CompletarRondinResponse> CompletarRondinAsync(int participanteId, string? firmaBase64 = null, string? observaciones = null, int? modificadoPor = null, CancellationToken ct = default)
-    {
-        var parameters = new[]
+    public async Task<CompletarRondinResponse> CompletarRondinAsync(
+        int participanteId,
+        string? firmaBase64 = null,
+        string? observaciones = null,
+        int? modificadoPor = null,
+        CancellationToken ct = default)
         {
+            var mensajeParam = new SqlParameter("@Mensaje", SqlDbType.NVarChar, 200)
+            {
+                Direction = ParameterDirection.Output
+            };
+
+            var parameters = new[]
+            {
             new SqlParameter("@ParticipanteId", participanteId),
             new SqlParameter("@FirmaBase64", (object?)firmaBase64 ?? DBNull.Value),
             new SqlParameter("@Observaciones", (object?)observaciones ?? DBNull.Value),
             new SqlParameter("@ModificadoPor", (object?)modificadoPor ?? DBNull.Value),
-            new SqlParameter("@Mensaje", SqlDbType.NVarChar, 200) { Direction = ParameterDirection.Output }
+            mensajeParam
         };
-        var resultCode = await _context.Database.ExecuteSqlRawAsync(
-            "EXEC SP_ROCLAND_RELEVO_COMPLETAR_RONDIN @ParticipanteId, @FirmaBase64, @Observaciones, @ModificadoPor, @Mensaje OUTPUT",
-            parameters, ct);
-        var mensaje = parameters.First(p => p.ParameterName == "@Mensaje").Value as string ?? "";
-        // No podemos saber si el relevo se completó o cuántas incidencias se generaron sin modificar el SP.
-        return new CompletarRondinResponse
-        {
-            Exito = resultCode == 0,
-            CodigoRetorno = resultCode,
-            Mensaje = mensaje,
-            RelevoCompletado = false, // Podría mejorarse
-            IncidenciasGeneradas = null
-        };
+
+            await _context.Database.ExecuteSqlRawAsync(
+                "EXEC SP_ROCLAND_RELEVO_COMPLETAR_RONDIN " +
+                "@ParticipanteId, @FirmaBase64, @Observaciones, @ModificadoPor, @Mensaje OUTPUT",
+                parameters,
+                ct);
+
+            var mensaje = mensajeParam.Value?.ToString() ?? string.Empty;
+
+            return new CompletarRondinResponse
+            {
+                Exito = mensaje.Contains("exitosamente", StringComparison.OrdinalIgnoreCase),
+                CodigoRetorno = 0, // simbólico
+                Mensaje = mensaje,
+                RelevoCompletado = true,
+                IncidenciasGeneradas = null
+            };
     }
 
     public async Task ExpirarRondinesVencidosAsync(CancellationToken ct = default)

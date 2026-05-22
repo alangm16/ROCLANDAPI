@@ -40,7 +40,7 @@ public class IncidenciaController : ControllerBase
         }
         catch (KeyNotFoundException ex)
         {
-            _logger.LogWarning(ex, "Incidencia {Id} no encontrada.", id);
+            //_logger.LogWarning(ex, "Incidencia {Id} no encontrada.", id);
             return NotFound(new { mensaje = ex.Message });
         }
     }
@@ -56,7 +56,7 @@ public class IncidenciaController : ControllerBase
         }
         catch (InvalidOperationException ex)
         {
-            _logger.LogWarning(ex, "No se pudo crear la incidencia.");
+            //_logger.LogWarning(ex, "No se pudo crear la incidencia.");
             return BadRequest(new { mensaje = ex.Message });
         }
     }
@@ -72,12 +72,12 @@ public class IncidenciaController : ControllerBase
         }
         catch (KeyNotFoundException ex)
         {
-            _logger.LogWarning(ex, "Incidencia {Id} no encontrada al actualizar.", id);
+            //_logger.LogWarning(ex, "Incidencia {Id} no encontrada al actualizar.", id);
             return NotFound(new { mensaje = ex.Message });
         }
         catch (InvalidOperationException ex)
         {
-            _logger.LogWarning(ex, "No se pudo actualizar la incidencia {Id}.", id);
+            //_logger.LogWarning(ex, "No se pudo actualizar la incidencia {Id}.", id);
             return BadRequest(new { mensaje = ex.Message });
         }
     }

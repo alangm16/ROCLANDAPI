@@ -46,19 +46,23 @@ public class PerfilService : IPerfilService
             u.Username,
             u.Email,
             r.Nombre AS RolProyecto,
-            CASE WHEN p.Id IS NOT NULL THEN 1 ELSE 0 END AS TienePerfilLocal,
+            CAST(
+                CASE WHEN p.Id IS NOT NULL THEN 1 ELSE 0 END 
+            AS BIT) AS TienePerfilLocal,
             p.Id AS PerfilLocalId
         FROM TBL_ROCLAND_SUPERADMIN_USUARIOS u
         INNER JOIN TBL_ROCLAND_SUPERADMIN_PROYECTO_USUARIO_ROL pur 
             ON pur.UsuarioId = u.Id AND pur.Activo = 1
         INNER JOIN TBL_ROCLAND_SUPERADMIN_PROYECTOS proy 
-            ON proy.Id = pur.ProyectoId AND proy.Codigo = 'guardia-relevo' AND proy.Activo = 1
+            ON proy.Id = pur.ProyectoId 
+           AND proy.Codigo = 'guardia-relevo' 
+           AND proy.Activo = 1
         INNER JOIN TBL_ROCLAND_SUPERADMIN_ROLES r 
             ON r.Id = pur.RolId AND r.Activo = 1
         LEFT JOIN TBL_ROCLAND_RELEVO_PERFILES p 
             ON p.SuperAdminUsuarioId = u.Id AND p.Activo = 1
         WHERE u.Activo = 1
-        ORDER BY u.NombreCompleto
+        ORDER BY u.NombreCompleto;
     ";
 
         var result = await _context.Database
@@ -139,10 +143,13 @@ public class PerfilService : IPerfilService
         // Verificar rol Guardia en proyecto 'guardia-relevo'
         var esGuardia = await _context.Database
             .SqlQueryRaw<int>(
-                @"SELECT COUNT(1) FROM TBL_ROCLAND_SUPERADMIN_PROYECTO_USUARIO_ROL pur
+                @"SELECT COUNT(1) AS Value
+                  FROM TBL_ROCLAND_SUPERADMIN_PROYECTO_USUARIO_ROL pur
                   INNER JOIN TBL_ROCLAND_SUPERADMIN_PROYECTOS p ON pur.ProyectoId = p.Id
                   INNER JOIN TBL_ROCLAND_SUPERADMIN_ROLES r ON pur.RolId = r.Id
-                  WHERE pur.UsuarioId = {0} AND p.Codigo = 'guardia-relevo' AND r.Nombre = 'Guardia'
+                  WHERE pur.UsuarioId = {0}
+                    AND p.Codigo = 'guardia-relevo'
+                    AND r.Nombre = 'Guardia'
                     AND pur.Activo = 1 AND p.Activo = 1 AND r.Activo = 1",
                 superAdminUsuarioId)
             .FirstOrDefaultAsync();
