@@ -166,17 +166,17 @@ builder.Services
             },
             OnAuthenticationFailed = context =>
             {
-                
+
                 return Task.CompletedTask;
             },
             OnTokenValidated = context =>
             {
-                
+
                 return Task.CompletedTask;
             },
             OnChallenge = context =>
             {
-                
+
                 return Task.CompletedTask;
             }
         };
@@ -207,6 +207,11 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("SuperAdminPolicy", policy =>
     policy.RequireAuthenticatedUser()
           .RequireRole("SuperAdmin", "Admin")
+          .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme));
+
+    options.AddPolicy("TruckCheckWebPolicy", policy =>
+    policy.RequireAuthenticatedUser()
+          .RequireRole("Gerente", "Supervisor", "Guardia")
           .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme));
 });
 
@@ -251,6 +256,22 @@ builder.Services.AddSwaggerGen(c =>
         Version = "v1",
         Description = "Módulo de administración general"
     });
+
+    c.SwaggerDoc("web-truckcheck", new OpenApiInfo
+    {
+        Title = "Rocland API — Truck Check Web",
+        Version = "v1",
+        Description = "Módulo de checklist para camiones (plataforma web)"
+    });
+
+    c.SwaggerDoc("mob-truckcheck", new OpenApiInfo
+    {
+        Title = "Rocland API — Truck Check Mobile",
+        Version = "v1",
+        Description = "Módulo de checklist para camiones (app móvil)"
+    });
+
+    // Para resolver conflictos de rutas o acciones con el mismo nombre entre módulos:
 
     c.ResolveConflictingActions(descriptions => descriptions.First());
 
@@ -399,6 +420,10 @@ if (app.Environment.IsDevelopment())
         c.SwaggerEndpoint("/swagger/mobile-guardiarelevo/swagger.json", "Guardia Relevo Mobile");
 
         c.SwaggerEndpoint("/swagger/superadmin/swagger.json", "Super Admin");
+
+        c.SwaggerEndpoint("/swagger/web-truckcheck/swagger.json", "Truck Check Web");
+
+        c.SwaggerEndpoint("/swagger/mob-truckcheck/swagger.json", "Truck Check Mobile");
 
         // Para agregar un nuevo módulo al Swagger UI:
         // c.SwaggerEndpoint("/swagger/web-inventario/swagger.json", "Inventario");

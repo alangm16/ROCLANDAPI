@@ -184,14 +184,14 @@ public class RondinService : IRondinService
         string? observaciones = null,
         int? modificadoPor = null,
         CancellationToken ct = default)
+    {
+        var mensajeParam = new SqlParameter("@Mensaje", SqlDbType.NVarChar, 200)
         {
-            var mensajeParam = new SqlParameter("@Mensaje", SqlDbType.NVarChar, 200)
-            {
-                Direction = ParameterDirection.Output
-            };
+            Direction = ParameterDirection.Output
+        };
 
-            var parameters = new[]
-            {
+        var parameters = new[]
+        {
             new SqlParameter("@ParticipanteId", participanteId),
             new SqlParameter("@FirmaBase64", (object?)firmaBase64 ?? DBNull.Value),
             new SqlParameter("@Observaciones", (object?)observaciones ?? DBNull.Value),
@@ -199,22 +199,22 @@ public class RondinService : IRondinService
             mensajeParam
         };
 
-            await _context.Database.ExecuteSqlRawAsync(
-                "EXEC SP_ROCLAND_RELEVO_COMPLETAR_RONDIN " +
-                "@ParticipanteId, @FirmaBase64, @Observaciones, @ModificadoPor, @Mensaje OUTPUT",
-                parameters,
-                ct);
+        await _context.Database.ExecuteSqlRawAsync(
+            "EXEC SP_ROCLAND_RELEVO_COMPLETAR_RONDIN " +
+            "@ParticipanteId, @FirmaBase64, @Observaciones, @ModificadoPor, @Mensaje OUTPUT",
+            parameters,
+            ct);
 
-            var mensaje = mensajeParam.Value?.ToString() ?? string.Empty;
+        var mensaje = mensajeParam.Value?.ToString() ?? string.Empty;
 
-            return new CompletarRondinResponse
-            {
-                Exito = mensaje.Contains("exitosamente", StringComparison.OrdinalIgnoreCase),
-                CodigoRetorno = 0, // simbólico
-                Mensaje = mensaje,
-                RelevoCompletado = true,
-                IncidenciasGeneradas = null
-            };
+        return new CompletarRondinResponse
+        {
+            Exito = mensaje.Contains("exitosamente", StringComparison.OrdinalIgnoreCase),
+            CodigoRetorno = 0, // simbólico
+            Mensaje = mensaje,
+            RelevoCompletado = true,
+            IncidenciasGeneradas = null
+        };
     }
 
     public async Task ExpirarRondinesVencidosAsync(CancellationToken ct = default)

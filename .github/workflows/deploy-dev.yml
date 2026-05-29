@@ -1,0 +1,23 @@
+name: Rocland API Development CI/CD Deploy
+
+on:
+  push:
+    branches:
+      - dev
+  workflow_dispatch: 
+
+jobs:
+  deploy-dev:
+    runs-on: self-hosted
+    steps:
+      - name: 1. Descargar el código de DEV
+        uses: actions/checkout@v4
+
+      - name: 2. Compilar nueva imagen DEV
+        run: docker compose -f docker-compose.dev.yml -p rocland-dev build
+
+      - name: 3. Desplegar DEV
+        run: docker compose -f docker-compose.dev.yml -p rocland-dev up -d
+
+      - name: 4. Limpiar imágenes viejas
+        run: docker image prune -f

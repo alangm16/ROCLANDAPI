@@ -31,8 +31,8 @@ namespace RCD.Web.AccesoControl.Infrastructure
             // 3. Registro de Servicios
             services.AddScoped<IAccesoService, AccesoService>();
             services.AddScoped<IAdminService, AdminService>();
-            services.AddScoped<IAuthService, AuthService>(); 
-            services.AddScoped<ICatalogoService, CatalogoService>();    
+            services.AddScoped<IAuthService, AuthService>();
+            services.AddScoped<ICatalogoService, CatalogoService>();
 
             // 4. Background Services (si los tienes)
             services.AddHostedService<CierreAutomaticoService>();

@@ -39,15 +39,15 @@ public class HttpContextCurrentUserService : ICurrentUserService
 
         if (string.IsNullOrEmpty(userIdClaim))
         {
-            _logger.LogWarning("No se encontró claim de userId (sub ni nameid). Claims disponibles: {Claims}",
-                string.Join(", ", User.Claims.Select(c => $"{c.Type}={c.Value}")));
+            //_logger.LogWarning("No se encontró claim de userId (sub ni nameid). Claims disponibles: {Claims}",
+            //    string.Join(", ", User.Claims.Select(c => $"{c.Type}={c.Value}")));
             return null;
         }
 
         if (int.TryParse(userIdClaim, out var userId))
             return userId;
 
-        _logger.LogWarning("El valor del claim userId no es un entero válido: {UserIdClaim}", userIdClaim);
+        //_logger.LogWarning("El valor del claim userId no es un entero válido: {UserIdClaim}", userIdClaim);
         return null;
     }
 

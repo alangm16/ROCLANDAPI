@@ -1,0 +1,23 @@
+name: Rocland API Production CI/CD Deploy
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch: 
+
+jobs:
+  deploy-prod:
+    runs-on: self-hosted
+    steps:
+      - name: 1. Descargar el código de MAIN
+        uses: actions/checkout@v4
+
+      - name: 2. Compilar nueva imagen PROD
+        run: docker compose -f docker-compose.prod.yml -p rocland-prod build
+
+      - name: 3. Desplegar PROD
+        run: docker compose -f docker-compose.prod.yml -p rocland-prod up -d
+
+      - name: 4. Limpiar imágenes viejas
+        run: docker image prune -f

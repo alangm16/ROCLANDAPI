@@ -27,9 +27,14 @@
     <Project Path="RCD.Mob.AccesoControl.Web/RCD.Mob.AccesoControl.Web.csproj" Id="ac841024-cdf0-4e9e-a96e-308ac91e66a6" />
   </Folder>
   <Folder Name="/src/Mobile/Projects/GuardiaRelevoMobile/">
-    <Project Path="RCD.Mob.GuardiaRelevo.Infrastructure/RCD.Mob.GuardiaRelevo.Infrastructure.csproj" Id="f30da9b2-1dfe-49f0-a7b6-2e025add77f4" />
-    <Project Path="RCD.Mob.GuardiaRelevo.Module/RCD.Mob.GuardiaRelevo.Module.csproj" Id="4be527b4-666d-4fac-8725-28936c1a206d" />
-    <Project Path="RCD.Mob.GuardiaRelevo.Web/RCD.Mob.GuardiaRelevo.Web.csproj" Id="fff6c8b4-ea88-4813-94fd-9328059d7f14" />
+    <Project Path="RCD.Mob.GuardiaRelevo.Infrastructure/RCD.Mob.GuardiaRelevo.Infrastructure.csproj" Id="81465231-39c9-4bd6-86f6-a5ff942e084c" />
+    <Project Path="RCD.Mob.GuardiaRelevo.Module/RCD.Mob.GuardiaRelevo.Module.csproj" Id="487590a3-2ff2-46aa-9157-1ef185764568" />
+    <Project Path="RCD.Mob.GuardiaRelevo.Web/RCD.Mob.GuardiaRelevo.Web.csproj" Id="250bf179-e72b-4e91-8123-d9242ab045e2" />
+  </Folder>
+  <Folder Name="/src/Mobile/Projects/TruckCheckMobile/">
+    <Project Path="RCD.Mob.TruckCheck.Infrastructure/RCD.Mob.TruckCheck.Infrastructure.csproj" />
+    <Project Path="RCD.Mob.TruckCheck.Module/RCD.Mob.TruckCheck.Module.csproj" />
+    <Project Path="RCD.Mob.TruckCheck.Web/RCD.Mob.TruckCheck.Web.csproj" />
   </Folder>
   <Folder Name="/src/Web/" />
   <Folder Name="/src/Web/Projects/" />
@@ -41,10 +46,17 @@
     <Project Path="RCD.Web.AccesoControl.Web/RCD.Web.AccesoControl.Web.csproj" Id="46a3b7fe-12a5-4e5d-86d2-93ccc50be782" />
   </Folder>
   <Folder Name="/src/Web/Projects/GuardiaRelevoWeb/">
-    <Project Path="RCD.Web.GuardiaRelevo.Application/RCD.Web.GuardiaRelevo.Application.csproj" Id="f5ec002c-28ee-437c-b7c2-5925577af7f3" />
-    <Project Path="RCD.Web.GuardiaRelevo.Domain/RCD.Web.GuardiaRelevo.Domain.csproj" Id="91a16c28-a047-48d1-9e0e-65e8ecaf1e24" />
-    <Project Path="RCD.Web.GuardiaRelevo.Infrastructure/RCD.Web.GuardiaRelevo.Infrastructure.csproj" Id="698cd0ec-bcb2-41b9-a72c-a6dffbb83b1f" />
-    <Project Path="RCD.Web.GuardiaRelevo.Module/RCD.Web.GuardiaRelevo.Module.csproj" Id="04021a34-68ff-42e2-bc05-2c1b812d28cb" />
-    <Project Path="RCD.Web.GuardiaRelevo.Web/RCD.Web.GuardiaRelevo.Web.csproj" Id="461d8ca6-fd80-4265-a18b-0fdf109f90e7" />
+    <Project Path="RCD.Web.GuardiaRelevo.Application/RCD.Web.GuardiaRelevo.Application.csproj" />
+    <Project Path="RCD.Web.GuardiaRelevo.Domain/RCD.Web.GuardiaRelevo.Domain.csproj" />
+    <Project Path="RCD.Web.GuardiaRelevo.Infrastructure/RCD.Web.GuardiaRelevo.Infrastructure.csproj" />
+    <Project Path="RCD.Web.GuardiaRelevo.Module/RCD.Web.GuardiaRelevo.Module.csproj" />
+    <Project Path="RCD.Web.GuardiaRelevo.Web/RCD.Web.GuardiaRelevo.Web.csproj" />
+  </Folder>
+  <Folder Name="/src/Web/Projects/TruckCheckWeb/">
+    <Project Path="RCD.Web.TruckCheck.Application/RCD.Web.TruckCheck.Application.csproj" />
+    <Project Path="RCD.Web.TruckCheck.Domain/RCD.Web.TruckCheck.Domain.csproj" />
+    <Project Path="RCD.Web.TruckCheck.Infrastructure/RCD.Web.TruckCheck.Infrastructure.csproj" />
+    <Project Path="RCD.Web.TruckCheck.Module/RCD.Web.TruckCheck.Module.csproj" />
+    <Project Path="RCD.Web.TruckCheck.Web/RCD.Web.TruckCheck.Web.csproj" />
   </Folder>
 </Solution>

@@ -47,15 +47,15 @@ namespace RCD.Web.AccesoControl.Infrastructure.Services
                   AND p.Activo = 1
                   AND r.Activo = 1";
 
-                        // Cambiamos ExecuteSqlRawAsync por SqlQueryRaw
-                        var conteo = await _context.Database
-                            .SqlQueryRaw<int>(sqlAsignacion, superAdminUsuarioId)
-                            .FirstOrDefaultAsync();
+            // Cambiamos ExecuteSqlRawAsync por SqlQueryRaw
+            var conteo = await _context.Database
+                .SqlQueryRaw<int>(sqlAsignacion, superAdminUsuarioId)
+                .FirstOrDefaultAsync();
 
-                        var esGuardia = conteo > 0;
+            var esGuardia = conteo > 0;
 
-                        if (!esGuardia)
-                            return null;
+            if (!esGuardia)
+                return null;
 
             // 4. Si el perfil local ya existe
             if (perfil != null)

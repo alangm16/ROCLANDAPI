@@ -6,6 +6,23 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+	<ItemGroup>
+		<Content Update="appsettings.Development.json">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+		</Content>
+
+		<Content Update="appsettings.Secrets.json">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+		</Content>
+	</ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RCD.Mob.GuardiaRelevo.Infrastructure\RCD.Mob.GuardiaRelevo.Infrastructure.csproj" />
+    <ProjectReference Include="..\RCD.Mob.GuardiaRelevo.Web\RCD.Mob.GuardiaRelevo.Web.csproj" />
+  </ItemGroup>
+
 	<Target Name="CopyModuleToHost" AfterTargets="Build">
 		<Message Importance="High" Text="[Monolito Modular] Empujando módulo móvil a la API..." />
 		<ItemGroup>
@@ -13,11 +30,5 @@
 		</ItemGroup>
 		<Copy SourceFiles="@(ModuleFiles)" DestinationFolder="..\Rocland.Api\bin\$(Configuration)\$(TargetFramework)\Modules\$(MSBuildProjectName)\%(RecursiveDir)" SkipUnchangedFiles="true" />
 	</Target>
-
-	<ItemGroup>
-	  <ProjectReference Include="..\RCD.Mob.GuardiaRelevo.Infrastructure\RCD.Mob.GuardiaRelevo.Infrastructure.csproj" />
-	  <ProjectReference Include="..\RCD.Mob.GuardiaRelevo.Web\RCD.Mob.GuardiaRelevo.Web.csproj" />
-	  <ProjectReference Include="..\RCD.Shared.Kernel\RCD.Shared.Kernel.csproj" />
-	</ItemGroup>
 
 </Project>

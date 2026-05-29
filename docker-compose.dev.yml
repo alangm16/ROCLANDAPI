@@ -1,0 +1,17 @@
+services:
+  rocland-api-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: dev-rocland-api
+    ports:
+      - "5001:8080"
+    restart: always
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+    volumes:
+      - C:\DevRoclandConfig\AccesoControl:C:\app\Modules\AccesoControlConfig:ro
+      - C:\DevRoclandConfig\GuardiaRelevo:C:\app\Modules\GuardiaRelevoConfig:ro
+      - C:\DevRoclandConfig\TruckCheck:C:\app\Modules\TruckCheckConfig:ro
+      - C:\DevRoclandConfig\SuperAdmin:C:\app\Modules\SuperAdminConfig:ro
+    entrypoint: ["dotnet", "Rocland.Api.dll"]

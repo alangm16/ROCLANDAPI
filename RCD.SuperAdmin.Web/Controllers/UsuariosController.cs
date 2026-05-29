@@ -8,7 +8,7 @@ namespace RCD.SuperAdmin.Web.Controllers;
 [ApiController]
 [Route("api/superadmin/[controller]")]
 [ApiExplorerSettings(GroupName = "superadmin")]
-[Authorize(Roles = "SuperAdmin, Admin")] 
+[Authorize(Roles = "SuperAdmin, Admin")]
 public class UsuariosController(IUsuarioService usuarioService) : ControllerBase
 {
     // ── 1. GESTIÓN BASE DE USUARIOS ─────────────────────────────────────

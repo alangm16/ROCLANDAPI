@@ -8,8 +8,8 @@ public record UsuarioListDto(
     string? Email,
     bool Activo,
     DateTime FechaCreacion,
-    DateTime? UltimoAcceso,      
-    DateTime? BloqueadoHasta     
+    DateTime? UltimoAcceso,
+    DateTime? BloqueadoHasta
 );
 
 /// Vista completa de un usuario con sus proyectos y accesos.
@@ -22,12 +22,12 @@ public record UsuarioDetalleDto(
     bool Activo,
     DateTime? UltimoAcceso,
     IEnumerable<ProyectoAsignadoDto> Proyectos,
-    int IntentosFallidos,        
-    DateTime? BloqueadoHasta,    
-    string? CreadoPor,           
-    DateTime FechaCreacion,      
-    string? ModificadoPor,       
-    DateTime? FechaModificacion  
+    int IntentosFallidos,
+    DateTime? BloqueadoHasta,
+    string? CreadoPor,
+    DateTime FechaCreacion,
+    string? ModificadoPor,
+    DateTime? FechaModificacion
 );
 
 /// Resumen del acceso de un usuario a un proyecto.

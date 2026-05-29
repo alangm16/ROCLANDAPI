@@ -64,7 +64,7 @@ public record ProyectoAccesoDto(
     string Plataforma,
     string? IconoCss,
     string? UrlBase,
-    string RolEnProyecto,   
+    string RolEnProyecto,
     int NivelRol
 );
 
@@ -85,8 +85,8 @@ public record TokenDirectoClaimsDto(
 public record TokenMaestroClaimsDto(
     int UsuarioId,
     string Username,
-    string Rol,       
-    int Nivel,        
+    string Rol,
+    int Nivel,
     string Plataforma
 );
 
@@ -97,7 +97,7 @@ public record TokenClaimsDto(
     bool EsMaestro,
     int? ProyectoId,
     string? CodigoProyecto,
-    string? NombreRol,   
-    int? NivelRol,       
+    string? NombreRol,
+    int? NivelRol,
     string Plataforma
 );
