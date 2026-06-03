@@ -94,7 +94,7 @@ foreach (var moduleDir in Directory.GetDirectories(modulesPath))
 // Para añadir un módulo: solo coloca su DLL en una subcarpeta de /Modules.
 // ─────────────────────────────────────────────────────────────────────────────
 var moduleAssemblies = Directory
-    .GetFiles(modulesPath, "RCD.*.Module.dll", SearchOption.AllDirectories)
+    .GetFiles(modulesPath, "RCD.*.dll", SearchOption.AllDirectories)
     .Select(Assembly.LoadFrom)
     .ToList();
 

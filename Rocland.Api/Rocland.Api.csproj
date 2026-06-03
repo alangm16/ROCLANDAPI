@@ -16,14 +16,9 @@
 		<ProjectReference Include="..\RCD.Shared.Kernel\RCD.Shared.Kernel.csproj" />
 	</ItemGroup>
 
+
 	<ItemGroup>
-		<ProjectReference Include="..\RCD.Web.AccesoControl.Module\RCD.Web.AccesoControl.Module.csproj" ReferenceOutputAssembly="false" />
-		<ProjectReference Include="..\RCD.Mob.AccesoControl.Module\RCD.Mob.AccesoControl.Module.csproj" ReferenceOutputAssembly="false" />
-		<ProjectReference Include="..\RCD.Web.GuardiaRelevo.Module\RCD.Web.GuardiaRelevo.Module.csproj" ReferenceOutputAssembly="false" />
-		<ProjectReference Include="..\RCD.Mob.GuardiaRelevo.Module\RCD.Mob.GuardiaRelevo.Module.csproj" ReferenceOutputAssembly="false" />
-		<ProjectReference Include="..\RCD.Web.TruckCheck.Module\RCD.Web.GuardiaRelevo.Module.csproj" ReferenceOutputAssembly="false" />
-		<ProjectReference Include="..\RCD.Mob.TruckCheck.Module\RCD.Mob.GuardiaRelevo.Module.csproj" ReferenceOutputAssembly="false" />
-		<ProjectReference Include="..\RCD.SuperAdmin.Module\RCD.SuperAdmin.Module.csproj" ReferenceOutputAssembly="false" />
+	  <Folder Include="logs\" />
 	</ItemGroup>
 
 </Project>
