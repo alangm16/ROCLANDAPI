@@ -38,7 +38,6 @@ public class CierreAutomaticoService : BackgroundService
                 _logger.LogError(ex, "Error en CierreAutomaticoService.");
             }
 
-            // Ejecutar cada hora
             await Task.Delay(TimeSpan.FromHours(1), stoppingToken);
         }
     }
@@ -47,11 +46,12 @@ public class CierreAutomaticoService : BackgroundService
     {
         var horas = _config.GetValue<int>("AppSettings:AutoCerrarSalidaHoras", 24);
         var umbral = DateTime.UtcNow.AddHours(-horas);
+        var sufijo = $" [Salida automática por sistema a las {DateTime.UtcNow:HH:mm} UTC]";
 
         using var scope = _scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AccesoControlWebDbContext>();
 
-        // Visitantes sin salida después del umbral
+        // Visitantes
         var visitantes = await db.RegistrosVisitantes
             .Where(r => r.EstadoAcceso == "Aprobado"
                      && r.FechaSalida == null
@@ -62,11 +62,10 @@ public class CierreAutomaticoService : BackgroundService
         {
             v.FechaSalida = v.FechaEntrada.AddHours(horas);
             v.EstadoAcceso = "Finalizado";
-            v.Observaciones = (v.Observaciones ?? "") +
-                $" [Salida automática por sistema a las {DateTime.UtcNow:HH:mm} UTC]";
+            v.Observaciones = (v.Observaciones ?? "") + sufijo;
         }
 
-        // Proveedores sin salida después del umbral
+        // Proveedores
         var proveedores = await db.RegistrosProveedores
             .Where(r => r.EstadoAcceso == "Aprobado"
                      && r.FechaSalida == null
@@ -77,11 +76,24 @@ public class CierreAutomaticoService : BackgroundService
         {
             p.FechaSalida = p.FechaEntrada.AddHours(horas);
             p.EstadoAcceso = "Finalizado";
-            p.Observaciones = (p.Observaciones ?? "") +
-                $" [Salida automática por sistema a las {DateTime.UtcNow:HH:mm} UTC]";
+            p.Observaciones = (p.Observaciones ?? "") + sufijo;
         }
 
-        // También cerrar solicitudes pendientes muy antiguas (más de 2 horas)
+        // Colaboradores
+        var colaboradores = await db.RegistrosColaboradores
+            .Where(r => r.EstadoAcceso == "Aprobado"
+                     && r.FechaSalida == null
+                     && r.FechaEntrada <= umbral)
+            .ToListAsync();
+
+        foreach (var c in colaboradores)
+        {
+            c.FechaSalida = c.FechaEntrada.AddHours(horas);
+            c.EstadoAcceso = "Finalizado";
+            c.Observaciones = (c.Observaciones ?? "") + sufijo;
+        }
+
+        // Solicitudes pendientes muy antiguas (> 2 horas)
         var umbralSolicitudes = DateTime.UtcNow.AddHours(-2);
         var solicitudesViejas = await db.SolicitudesPendientes
             .Where(s => s.Estado == "Pendiente"
@@ -91,15 +103,15 @@ public class CierreAutomaticoService : BackgroundService
         foreach (var s in solicitudesViejas)
             s.Estado = "Rechazado";
 
-        var totalCerrados = visitantes.Count + proveedores.Count;
+        var totalCerrados = visitantes.Count + proveedores.Count + colaboradores.Count;
         var totalSolicitudes = solicitudesViejas.Count;
 
         if (totalCerrados > 0 || totalSolicitudes > 0)
         {
             await db.SaveChangesAsync();
             _logger.LogInformation(
-                "Cierre automático: {Accesos} accesos cerrados, {Solicitudes} solicitudes expiradas.",
-                totalCerrados, totalSolicitudes);
+                "Cierre automático: {V}v + {P}p + {C}c accesos cerrados, {S} solicitudes expiradas.",
+                visitantes.Count, proveedores.Count, colaboradores.Count, totalSolicitudes);
         }
     }
 }

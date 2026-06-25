@@ -25,5 +25,7 @@ public record ProveedorResponse(
     string EstadoAcceso,
     DateTime FechaEntrada,
     bool EsRecurrente,
-    int TotalVisitasPrevias
+    int TotalVisitasPrevias,
+
+    bool TieneFoto
 );

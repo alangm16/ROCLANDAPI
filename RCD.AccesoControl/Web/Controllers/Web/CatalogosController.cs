@@ -23,6 +23,6 @@ public class CatalogosController : ControllerBase
         => Ok(await _catalogoService.ObtenerTiposIdentificacionAsync());
 
     [HttpGet("motivos")]
-    public async Task<IActionResult> GetMotivos()
-        => Ok(await _catalogoService.ObtenerMotivosVisitaAsync());
+    public async Task<IActionResult> GetMotivos([FromQuery] string? tipoPersona = null)
+        => Ok(await _catalogoService.ObtenerMotivosVisitaAsync(tipoPersona));
 }

@@ -1,4 +1,6 @@
-﻿namespace RCD.TruckCheck.Application.DTOs;
+﻿using DocumentFormat.OpenXml.Office.CoverPageProps;
+
+namespace RCD.TruckCheck.Application.DTOs;
 
 public class CrearChecklistRequestDto
 {
@@ -15,6 +17,8 @@ public class CrearChecklistRequestDto
     public bool LlantasBienEstado { get; set; }
     public bool LucesFuncionando { get; set; }
     public bool SinFugasVisibles { get; set; }
+    public int Kilometraje { get; set; }
+    public int nivelCombustible {  get; set; }
 
     public string? Observacion { get; set; } = string.Empty;
     public List<CrearChecklistDanioRequestDto> DaniosReportados { get; set; } = new();
@@ -40,6 +44,8 @@ public class ChecklistDetalleResponseDto : ChecklistHistorialResponseDto
     public bool LlantasBienEstado { get; set; }
     public bool LucesFuncionando { get; set; }
     public bool SinFugasVisibles { get; set; }
+    public int Kilometraje { get; set; }
+    public int nivelCombustible { get; set; }
     public string? Observacion { get; set; } = string.Empty;
     public DateTime FechaCreacion { get; set; }
     public List<ChecklistDanioResponseDto> DaniosReportados { get; set; } = new();
@@ -52,6 +58,8 @@ public class FiltroChecklistRequestDto
     public string? TipoRegistro { get; set; }
     public int? IdSucursal { get; set; }
     public string? PlacasVehiculo { get; set; }
+    public int? IdVehiculo { get; set; }
+    public int? IdChofer { get; set; }
     public string? NombreChofer { get; set; }
     public int? IdGuardia { get; set; }
 

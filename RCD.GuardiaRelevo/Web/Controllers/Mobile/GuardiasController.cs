@@ -170,5 +170,26 @@ namespace RCD.Mob.GuardiaRelevo.Web.Controllers
                 return NotFound(new { mensaje = ex.Message });
             }
         }
+
+        [HttpGet("checklist/estado-dia")]
+        public async Task<IActionResult> GetEstadoDia([FromQuery] string? fechaLocal = null)
+        {
+            DateOnly fecha;
+
+            if (string.IsNullOrWhiteSpace(fechaLocal) ||
+                !DateOnly.TryParseExact(fechaLocal, "yyyy-MM-dd",
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None, out fecha))
+            {
+                // Fallback: fecha local del servidor (UTC-6)
+                fecha = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(
+                    DateTime.UtcNow,
+                    TimeZoneInfo.FindSystemTimeZoneById("Central Standard Time")));
+                // En Linux el id puede ser "America/Mexico_City" — ajusta si es necesario.
+            }
+
+            var resultado = await _checklistService.GetEstadoDiaAsync(fecha);
+            return Ok(resultado);
+        }
     }
 }

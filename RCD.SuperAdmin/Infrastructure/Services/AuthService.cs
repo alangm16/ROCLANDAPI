@@ -501,4 +501,65 @@ public class AuthService(
             ))
             .ToListAsync();
     }
+
+    public async Task<AuthResultDto> CambiarProyectoAsync(int usuarioId, CambiarProyectoDto dto, string? ipAddress = null)
+    {
+        // 1. Obtener usuario activo
+        var usuario = await db.Usuarios
+            .FirstOrDefaultAsync(u => u.Id == usuarioId && u.Activo);
+
+        if (usuario is null)
+            throw new UnauthorizedAccessException("El usuario no existe o está inactivo.");
+
+        // 2. Obtener el proyecto solicitado
+        var proyecto = await db.Proyectos
+            .FirstOrDefaultAsync(p => p.Codigo == dto.CodigoProyecto && p.Activo);
+
+        if (proyecto is null)
+            throw new UnauthorizedAccessException($"El proyecto '{dto.CodigoProyecto}' no existe o está inactivo.");
+
+        // 3. Validar asignación activa del usuario en ese proyecto
+        var asignacion = await db.ProyectoUsuarioRoles
+            .Include(pur => pur.Rol)
+            .FirstOrDefaultAsync(pur =>
+                pur.UsuarioId == usuario.Id &&
+                pur.ProyectoId == proyecto.Id &&
+                pur.Activo);
+
+        if (asignacion is null)
+            throw new UnauthorizedAccessException($"El usuario no tiene acceso al proyecto '{dto.CodigoProyecto}'.");
+
+        // 4. Generar nuevo token directo
+        var tokenClaims = new TokenDirectoClaimsDto(
+            UsuarioId: usuario.Id,
+            Username: usuario.Username,
+            ProyectoId: proyecto.Id,
+            CodigoProyecto: proyecto.Codigo,
+            RolId: asignacion.RolId,
+            NombreRol: asignacion.Rol.Nombre,
+            NivelRol: asignacion.Rol.Nivel,
+            Plataforma: dto.Plataforma
+        );
+
+        var accessToken = jwtService.GenerarTokenDirecto(tokenClaims);
+        var refreshToken = jwtService.GenerarRefreshToken();
+        var expiracion = DateTime.UtcNow.AddMinutes(_jwt.ExpirationMinutes);
+
+        // 5. Persistir nuevo RefreshToken
+        await GuardarRefreshTokenAsync(usuario.Id, proyecto.Id, dto.Plataforma, refreshToken);
+
+        // 6. Actualizar TokenDispositivo (si aplica)
+        await ActualizarTokenDispositivoAsync(usuario.Id, proyecto.Id, dto.Plataforma);
+
+        // 7. Registrar acceso exitoso (log + reset de intentos)
+        await RegistrarAccesoExitosoAsync(usuario, dto.CodigoProyecto, dto.Plataforma, ipAddress);
+
+        // 8. Devolver resultado
+        return new AuthResultDto(
+            AccessToken: accessToken,
+            RefreshToken: refreshToken,
+            Expiracion: expiracion,
+            Usuario: MapUsuarioToken(usuario)
+        );
+    }
 }

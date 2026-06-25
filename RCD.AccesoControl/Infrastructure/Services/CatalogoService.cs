@@ -11,12 +11,14 @@ public class CatalogoService : ICatalogoService
     private readonly AccesoControlWebDbContext _db;
     private readonly IMemoryCache _cache;
 
-    // Definición de las llaves de caché
     private const string CacheKeyAreas = "Catalogos_Areas";
     private const string CacheKeyTiposId = "Catalogos_TiposId";
-    private const string CacheKeyMotivos = "Catalogos_Motivos";
 
-    // Tiempo de vida del caché
+    // Las claves de motivos incluyen el tipo para que cada combinación se cachee por separado.
+    // Ej: "Catalogos_Motivos_Visitante", "Catalogos_Motivos_Colaborador", "Catalogos_Motivos_todos"
+    private static string CacheKeyMotivos(string? tipo) =>
+        $"Catalogos_Motivos_{tipo ?? "todos"}";
+
     private static readonly TimeSpan _cacheDuration = TimeSpan.FromHours(8);
 
     public CatalogoService(AccesoControlWebDbContext db, IMemoryCache cache)
@@ -27,17 +29,14 @@ public class CatalogoService : ICatalogoService
 
     public async Task<IEnumerable<CatalogoDto>> ObtenerAreasAsync()
     {
-        // 1. Intentar obtener los datos desde el caché
         if (!_cache.TryGetValue(CacheKeyAreas, out IEnumerable<CatalogoDto>? areas))
         {
-            // 2. Si no están en caché, consultar a la base de datos
             areas = await _db.Areas
                 .Where(a => a.Activo)
                 .OrderBy(a => a.Nombre)
                 .Select(a => new CatalogoDto(a.Id, a.Nombre))
                 .ToListAsync();
 
-            // 3. Guardar en caché con el tiempo de expiración definido
             _cache.Set(CacheKeyAreas, areas, _cacheDuration);
         }
 
@@ -60,17 +59,28 @@ public class CatalogoService : ICatalogoService
         return tipos ?? Array.Empty<CatalogoDto>();
     }
 
-    public async Task<IEnumerable<CatalogoDto>> ObtenerMotivosVisitaAsync()
+    /// <summary>
+    /// Devuelve motivos activos. Cuando se proporciona tipoPersona, filtra por ese tipo
+    /// y cachea el resultado de forma independiente por combinación.
+    /// Valores válidos: "Visitante" | "Proveedor" | "Colaborador" | null (todos)
+    /// </summary>
+    public async Task<IEnumerable<CatalogoDto>> ObtenerMotivosVisitaAsync(string? tipoPersona = null)
     {
-        if (!_cache.TryGetValue(CacheKeyMotivos, out IEnumerable<CatalogoDto>? motivos))
+        var cacheKey = CacheKeyMotivos(tipoPersona);
+
+        if (!_cache.TryGetValue(cacheKey, out IEnumerable<CatalogoDto>? motivos))
         {
-            motivos = await _db.MotivosVisita
-                .Where(m => m.Activo)
+            var query = _db.MotivosVisita.Where(m => m.Activo);
+
+            if (!string.IsNullOrWhiteSpace(tipoPersona))
+                query = query.Where(m => m.TipoPersona == tipoPersona);
+
+            motivos = await query
                 .OrderBy(m => m.Nombre)
                 .Select(m => new CatalogoDto(m.Id, m.Nombre))
                 .ToListAsync();
 
-            _cache.Set(CacheKeyMotivos, motivos, _cacheDuration);
+            _cache.Set(cacheKey, motivos, _cacheDuration);
         }
 
         return motivos ?? Array.Empty<CatalogoDto>();

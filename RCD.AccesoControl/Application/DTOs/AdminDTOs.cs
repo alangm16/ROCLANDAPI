@@ -7,6 +7,7 @@ public record DashboardKpiDto(
     int AccesosHoy,
     int VisitantesHoy,
     int ProveedoresHoy,
+    int ColaboradoresHoy,       // ← NUEVO
     double TiempoPromedio,
     int SolicitudesPendientes
 );
@@ -19,7 +20,8 @@ public record FlujoPorHoraDto(
 public record FlujoDiarioDto(
     string Fecha,
     int Visitantes,
-    int Proveedores
+    int Proveedores,
+    int Colaboradores           // ← NUEVO
 );
 
 public record AreaVisitadaDto(
@@ -40,7 +42,7 @@ public record HistorialAccesoDto(
     int? MinutosEstancia,
     string EstadoAcceso,
     string? CodigoGafete,
-    string Guardia // Mantenemos el nombre de la propiedad, aunque ahora guarda el NombreCompleto del Perfil
+    string Guardia
 );
 
 public record PersonaPerfilDto(
@@ -63,7 +65,14 @@ public record CatalogoCreateDto(
 );
 
 public record AreaDto(int Id, string Nombre, bool Activo);
-public record MotivoDto(int Id, string Nombre, bool Activo);
+
+/// <summary>
+/// Incluye TipoPersona para que el admin identifique a qué formulario pertenece cada motivo.
+/// Los endpoints de catálogo para guardias filtran por TipoPersona en el servidor
+/// y devuelven CatalogoDto (sin TipoPersona), así el frontend no necesita lógica de filtrado.
+/// </summary>
+public record MotivoDto(int Id, string Nombre, string TipoPersona, bool Activo); // ← TipoPersona agregado
+
 public record TipoIdDto(int Id, string Nombre, bool Activo);
 
 public record GuardiaListDto(
@@ -78,4 +87,20 @@ public record GuardiaListDto(
 public record GuardiaUpdateDto(
     string? NumeroEmpleado,
     string? Turno   // Matutino | Vespertino | Nocturno | Mixto | null
+);
+
+/// <summary>
+/// DTO para crear un motivo de visita desde el panel admin.
+/// A diferencia de CatalogoCreateDto, requiere TipoPersona
+/// porque los motivos deben estar clasificados por formulario.
+/// </summary>
+public record MotivoCreateDto(
+    [Required(ErrorMessage = "El nombre es obligatorio")]
+    [StringLength(100, MinimumLength = 2, ErrorMessage = "Debe tener entre 2 y 100 caracteres")]
+    string Nombre,
+
+    [Required(ErrorMessage = "El tipo de persona es obligatorio")]
+    [RegularExpression("^(Visitante|Proveedor|Colaborador)$",
+        ErrorMessage = "TipoPersona debe ser Visitante, Proveedor o Colaborador")]
+    string TipoPersona
 );

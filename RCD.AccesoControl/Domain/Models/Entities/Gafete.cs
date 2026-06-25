@@ -9,4 +9,5 @@ public class Gafete : AuditableEntity
     public string Estado { get; set; } = "Libre";
     public ICollection<RegistroVisitante> RegistrosVisitantes { get; set; } = [];
     public ICollection<RegistroProveedor> RegistrosProveedores { get; set; } = [];
+    public ICollection<RegistroColaborador> RegistrosColaboradores { get; set; } = [];
 }

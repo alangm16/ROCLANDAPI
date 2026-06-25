@@ -14,12 +14,25 @@ namespace RCD.AccesoControl.Application.DTOs
         string Motivo,
         string Area,
         DateTime FechaSolicitud,
-        string? Placas
+        string? Placas,
+        bool TieneFoto
+    );
+
+    public record AccesosActivosResponse(
+        int RegistroId,
+        string TipoRegistro,
+        string NombrePersona,
+        string? Empresa,
+        string NumeroGafete,
+        DateTime FechaEntrada,
+        string Area,
+        double MinutosLlevaDentro
     );
 
     public record AccesoActivoResponse(
         int RegistroId,
         string TipoRegistro,
+        string CategoriaVisual,
         string NombrePersona,
         string? Empresa,
         string NumeroGafete,
@@ -40,11 +53,11 @@ namespace RCD.AccesoControl.Application.DTOs
 
     public record RechazarSolicitudRequest(
         [Required, Range(1, int.MaxValue)] int SolicitudId,
-        [StringLength(500)] string? Motivo // <- Le quitamos Required, el MinimumLength y le agregamos el '?'
+        [StringLength(500)] string? Motivo
     );
 
     public record MarcarSalidaRequest(
         [Required, Range(1, int.MaxValue)] int RegistroId,
-        [Required] string TipoRegistro // "Visitante" o "Proveedor"
+        [Required] string TipoRegistro // "Visitante" | "Proveedor" | "Colaborador"
     );
 }

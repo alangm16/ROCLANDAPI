@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Builder;
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using RCD.Shared.Kernel.Modularity;
@@ -8,9 +10,28 @@ namespace RCD.SuperAdmin.Module
 {
     public class SuperAdminModule : IRoclandModule
     {
+        // ── Identificación ────────────────────────────────────────────────────
         public string Name => "SuperAdmin";
         public string Version => "1.0.0";
 
+        // ── Swagger docs propios del módulo ───────────────────────────────────
+        public IEnumerable<ModuleSwaggerDoc> SwaggerDocs =>
+        [
+            new("superadmin",
+                "Rocland API — Super Admin",
+                "Módulo de administración general"),
+        ];
+
+        // ── Políticas de autorización propias del módulo ──────────────────────
+        public void ConfigureAuthorization(AuthorizationOptions options)
+        {
+            options.AddPolicy("SuperAdminPolicy", policy =>
+                policy.RequireAuthenticatedUser()
+                      .RequireRole("SuperAdmin", "Admin")
+                      .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme));
+        }
+
+        // ── IoC ───────────────────────────────────────────────────────────────
         public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
         {
             services.AddControllers()
@@ -19,9 +40,7 @@ namespace RCD.SuperAdmin.Module
             services.AddSuperAdminInfrastructure(configuration);
         }
 
-        public void ConfigureApplication(IApplicationBuilder app)
-        {
-            // Sin hubs SignalR ni middlewares específicos por ahora
-        }
+        // ── Pipeline HTTP ─────────────────────────────────────────────────────
+        public void ConfigureApplication(IApplicationBuilder app) { }
     }
 }

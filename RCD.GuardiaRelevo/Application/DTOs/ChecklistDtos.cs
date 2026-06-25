@@ -62,6 +62,7 @@ public class ChecklistDetalleDto
     public string Guardia { get; set; } = string.Empty;
     public string? Observacion { get; set; }
     public bool TieneFirma { get; set; }
+    public byte[]? Firma { get; set; }
 
     public List<ChecklistPuntoDetalleDto> Puntos { get; set; } = [];
 }
@@ -75,4 +76,33 @@ public class ChecklistPuntoDetalleDto
     public string? Descripcion { get; set; }
     public int Orden { get; set; }
     public bool Estado { get; set; }   // true = OK  |  false = Problema
+}
+
+/// Estado de UN rondín específico para el día consultado.
+/// El servidor lo calcula de forma autoritativa: la app no hace
+/// ninguna aritmética de fechas/horas, solo muestra lo que recibe.
+public class EstadoRondinDto
+{
+    /// <summary>'AMS' | 'BME' | 'AVS' | 'BVE'</summary>
+    public string TipoRondin { get; set; } = string.Empty;
+
+    /// <summary>true si existe al menos un registro para hoy.</summary>
+    public bool Existe { get; set; }
+
+    /// <summary>Id del checklist registrado (null si no existe).</summary>
+    public int? IdChecklist { get; set; }
+
+    /// <summary>Id del guardia que lo realizó (null si no existe).</summary>
+    public int? IdGuardiaQueLo { get; set; }
+
+    /// true si el guardia autenticado (el que hace la petición) es
+    /// quien registró este rondín. Equivale a IdGuardiaQueLo == yo.
+    public bool YoLoHice { get; set; }
+}
+
+/// Respuesta completa del endpoint GET /checklist/estado-dia.
+/// Contiene los 4 rondines del día (AMS, BME, AVS, BVE).
+public class EstadoDiaDto
+{
+    public List<EstadoRondinDto> Rondines { get; set; } = new();
 }

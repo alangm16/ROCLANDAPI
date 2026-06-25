@@ -41,12 +41,17 @@ public class AdminService : IAdminService
         var dentroAhora = await _db.RegistrosVisitantes
             .CountAsync(r => r.EstadoAcceso == "Aprobado" && r.FechaSalida == null)
             + await _db.RegistrosProveedores
-            .CountAsync(r => r.EstadoAcceso == "Aprobado" && r.FechaSalida == null);
+                .CountAsync(r => r.EstadoAcceso == "Aprobado" && r.FechaSalida == null)
+            + await _db.RegistrosColaboradores
+                .CountAsync(r => r.EstadoAcceso == "Aprobado" && r.FechaSalida == null);
 
         var visitantesHoy = await _db.RegistrosVisitantes
             .CountAsync(r => r.FechaEntrada >= inicioDiaUtc && r.FechaEntrada < finDiaUtc);
 
         var proveedoresHoy = await _db.RegistrosProveedores
+            .CountAsync(r => r.FechaEntrada >= inicioDiaUtc && r.FechaEntrada < finDiaUtc);
+
+        var colaboradoresHoy = await _db.RegistrosColaboradores
             .CountAsync(r => r.FechaEntrada >= inicioDiaUtc && r.FechaEntrada < finDiaUtc);
 
         var pendientes = await _db.SolicitudesPendientes
@@ -62,7 +67,14 @@ public class AdminService : IAdminService
             .Select(r => new { r.FechaEntrada, r.FechaSalida })
             .ToListAsync();
 
-        var todosLosMinutos = tiemposVis.Concat(tiemposProv)
+        var tiemposColab = await _db.RegistrosColaboradores
+            .Where(r => r.FechaEntrada >= inicioDiaUtc && r.FechaEntrada < finDiaUtc && r.FechaSalida != null)
+            .Select(r => new { r.FechaEntrada, r.FechaSalida })
+            .ToListAsync();
+
+        var todosLosMinutos = tiemposVis
+            .Concat(tiemposProv)
+            .Concat(tiemposColab)
             .Select(x => (x.FechaSalida!.Value - x.FechaEntrada).TotalMinutes)
             .ToList();
 
@@ -70,9 +82,10 @@ public class AdminService : IAdminService
 
         return new DashboardKpiDto(
             dentroAhora,
-            visitantesHoy + proveedoresHoy,
+            visitantesHoy + proveedoresHoy + colaboradoresHoy,
             visitantesHoy,
             proveedoresHoy,
+            colaboradoresHoy,
             Math.Round(promedio, 1),
             pendientes);
     }
@@ -94,6 +107,11 @@ public class AdminService : IAdminService
             .Select(r => r.FechaEntrada)
             .ToListAsync();
 
+        var colabFechas = await _db.RegistrosColaboradores
+            .Where(r => r.FechaEntrada >= inicioDiaUtc && r.FechaEntrada < finDiaUtc)
+            .Select(r => r.FechaEntrada)
+            .ToListAsync();
+
         var visAgrupados = visFechas
             .GroupBy(f => f.Add(_offsetMexico).Hour)
             .ToDictionary(g => g.Key, g => g.Count());
@@ -102,10 +120,15 @@ public class AdminService : IAdminService
             .GroupBy(f => f.Add(_offsetMexico).Hour)
             .ToDictionary(g => g.Key, g => g.Count());
 
+        var colabAgrupados = colabFechas
+            .GroupBy(f => f.Add(_offsetMexico).Hour)
+            .ToDictionary(g => g.Key, g => g.Count());
+
         return Enumerable.Range(6, 16)
             .Select(h => new FlujoPorHoraDto(h,
                 visAgrupados.GetValueOrDefault(h, 0) +
-                provAgrupados.GetValueOrDefault(h, 0)));
+                provAgrupados.GetValueOrDefault(h, 0) +
+                colabAgrupados.GetValueOrDefault(h, 0)));
     }
 
     public async Task<IEnumerable<FlujoDiarioDto>> ObtenerFlujoDiarioMesAsync(int anio, int mes)
@@ -125,11 +148,20 @@ public class AdminService : IAdminService
             .Select(r => r.FechaEntrada)
             .ToListAsync();
 
+        var colabFechas = await _db.RegistrosColaboradores
+            .Where(r => r.FechaEntrada >= inicioMesUtc && r.FechaEntrada < finMesUtc)
+            .Select(r => r.FechaEntrada)
+            .ToListAsync();
+
         var visAgrupados = visFechas
             .GroupBy(f => f.Add(_offsetMexico).Date)
             .ToDictionary(g => g.Key, g => g.Count());
 
         var provAgrupados = provFechas
+            .GroupBy(f => f.Add(_offsetMexico).Date)
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        var colabAgrupados = colabFechas
             .GroupBy(f => f.Add(_offsetMexico).Date)
             .ToDictionary(g => g.Key, g => g.Count());
 
@@ -140,7 +172,8 @@ public class AdminService : IAdminService
             return new FlujoDiarioDto(
                 fechaLocal.ToString("dd/MM"),
                 visAgrupados.GetValueOrDefault(fechaLocal, 0),
-                provAgrupados.GetValueOrDefault(fechaLocal, 0));
+                provAgrupados.GetValueOrDefault(fechaLocal, 0),
+                colabAgrupados.GetValueOrDefault(fechaLocal, 0));
         });
     }
 
@@ -170,12 +203,11 @@ public class AdminService : IAdminService
 
     // ── Historial ──────────────────────────────────────────────────────
     public async Task<(IEnumerable<HistorialAccesoDto> Items, int Total)> ObtenerHistorialAsync(
-    string? busqueda, string? tipo, DateTime? desde, DateTime? hasta,
-    int pagina, int porPagina)
+        string? busqueda, string? tipo, DateTime? desde, DateTime? hasta,
+        int pagina, int porPagina)
     {
         hasta = hasta?.Date.AddDays(1);
 
-        // ── FIX: Usamos PerfilEntrada en los Includes
         IQueryable<RegistroVisitante> BaseVisitantes() =>
             _db.RegistrosVisitantes
                 .Include(r => r.Persona).ThenInclude(p => p.TipoIdentificacion)
@@ -204,8 +236,23 @@ public class AdminService : IAdminService
                              r.Persona.NumeroIdentificacion.Contains(busqueda) ||
                              (r.Persona.Empresa != null && r.Persona.Empresa.Contains(busqueda))));
 
+        IQueryable<RegistroColaborador> BaseColaboradores() =>
+            _db.RegistrosColaboradores
+                .Include(r => r.Persona).ThenInclude(p => p.TipoIdentificacion)
+                .Include(r => r.Motivo)
+                .Include(r => r.PerfilEntrada)
+                .Include(r => r.Gafete)
+                .Where(r => (tipo == null || tipo == "Colaborador") &&
+                            (desde == null || r.FechaEntrada >= desde) &&
+                            (hasta == null || r.FechaEntrada < hasta) &&
+                            (busqueda == null ||
+                             r.Persona.Nombre.Contains(busqueda) ||
+                             r.Persona.NumeroIdentificacion.Contains(busqueda) ||
+                             (r.EmpresaContratista != null && r.EmpresaContratista.Contains(busqueda))));
+
         List<HistorialAccesoDto> listaVisitantes = new();
         List<HistorialAccesoDto> listaProveedores = new();
+        List<HistorialAccesoDto> listaColaboradores = new();
 
         if (tipo == null || tipo == "Visitante")
         {
@@ -223,7 +270,7 @@ public class AdminService : IAdminService
                     r.MinutosEstancia,
                     r.EstadoAcceso,
                     r.Gafete != null ? r.Gafete.Codigo : null,
-                    r.PerfilEntrada != null ? r.PerfilEntrada.NombreCompleto : "Desconocido")) // ── FIX: Usamos NombreCompleto
+                    r.PerfilEntrada != null ? r.PerfilEntrada.NombreCompleto : "Desconocido"))
                 .ToListAsync();
         }
 
@@ -243,31 +290,55 @@ public class AdminService : IAdminService
                     r.MinutosEstancia,
                     r.EstadoAcceso,
                     r.Gafete != null ? r.Gafete.Codigo : null,
-                    r.PerfilEntrada != null ? r.PerfilEntrada.NombreCompleto : "Desconocido")) // ── FIX: Usamos NombreCompleto
+                    r.PerfilEntrada != null ? r.PerfilEntrada.NombreCompleto : "Desconocido"))
                 .ToListAsync();
         }
 
-        var union = listaVisitantes.Concat(listaProveedores)
-                                   .OrderByDescending(r => r.FechaEntrada)
-                                   .ToList();
+        if (tipo == null || tipo == "Colaborador")
+        {
+            listaColaboradores = await BaseColaboradores()
+                .Select(r => new HistorialAccesoDto(
+                    r.Id,
+                    "Colaborador",
+                    r.Persona.Nombre,
+                    r.EmpresaContratista,  // Mostramos la contratista
+                    r.Persona.NumeroIdentificacion,
+                    null,                  // Sin área
+                    r.Motivo.Nombre,
+                    r.FechaEntrada,
+                    r.FechaSalida,
+                    r.MinutosEstancia,
+                    r.EstadoAcceso,
+                    r.Gafete != null ? r.Gafete.Codigo : null,
+                    r.PerfilEntrada != null ? r.PerfilEntrada.NombreCompleto : "Desconocido"))
+                .ToListAsync();
+        }
+
+        var union = listaVisitantes
+            .Concat(listaProveedores)
+            .Concat(listaColaboradores)
+            .OrderByDescending(r => r.FechaEntrada)
+            .ToList();
 
         var total = union.Count;
-        var itemsUtc = union.Skip((pagina - 1) * porPagina)
-                         .Take(porPagina)
-                         .ToList();
+        var itemsUtc = union
+            .Skip((pagina - 1) * porPagina)
+            .Take(porPagina)
+            .ToList();
 
         var items = itemsUtc.Select(r => new HistorialAccesoDto(
             r.Id, r.Tipo, r.Nombre, r.Empresa, r.NumeroIdentificacion, r.Area, r.Motivo,
             r.FechaEntrada.Add(_offsetMexico),
             r.FechaSalida.HasValue ? r.FechaSalida.Value.Add(_offsetMexico) : null,
-            r.MinutosEstancia, r.EstadoAcceso, r.CodigoGafete, r.Guardia // Nota: la variable r.Guardia en el record tiene el NombreCompleto
+            r.MinutosEstancia, r.EstadoAcceso, r.CodigoGafete, r.Guardia
         )).ToList();
 
         return (items, total);
     }
 
     // ── Personas ───────────────────────────────────────────────────────
-    public async Task<(IEnumerable<PersonaPerfilDto> Items, int Total)> ObtenerPersonasPaginadasAsync(string? busqueda, int pagina, int porPagina)
+    public async Task<(IEnumerable<PersonaPerfilDto> Items, int Total)> ObtenerPersonasPaginadasAsync(
+    string? busqueda, int pagina, int porPagina, string? orden = null)
     {
         var query = _db.Personas
             .Include(p => p.TipoIdentificacion)
@@ -284,14 +355,22 @@ public class AdminService : IAdminService
             );
         }
 
+        // ── Aplicar ordenamiento ──
+        query = (orden?.ToLower()) switch
+        {
+            "alfabetico" => query.OrderBy(p => p.Nombre),
+            "fecha" => query.OrderByDescending(p => p.FechaRegistro),
+            "ultimavisita" => query.OrderByDescending(p => p.FechaUltimaVisita),
+            _ => query.OrderByDescending(p => p.TotalVisitas) // frecuencia (default)
+        };
+
         var total = await query.CountAsync();
 
-        // 1. Traemos los datos de la BD en formato anónimo (UTC)
         var itemsDb = await query
-            .OrderByDescending(p => p.TotalVisitas)
             .Skip((pagina - 1) * porPagina)
             .Take(porPagina)
-            .Select(p => new {
+            .Select(p => new
+            {
                 p.Id,
                 p.Nombre,
                 TipoId = p.TipoIdentificacion.Nombre,
@@ -305,7 +384,6 @@ public class AdminService : IAdminService
             })
             .ToListAsync();
 
-        // 2. Mapeamos al DTO aplicando la conversión de horas
         var items = itemsDb.Select(p => new PersonaPerfilDto(
             p.Id, p.Nombre, p.TipoId, p.NumeroIdentificacion, p.Empresa, p.Telefono, p.Email,
             p.TotalVisitas,
@@ -324,7 +402,6 @@ public class AdminService : IAdminService
 
         if (p is null) return null;
 
-        // Aplicamos el _offsetMexico a las fechas
         return new PersonaPerfilDto(
             p.Id,
             p.Nombre,
@@ -340,10 +417,11 @@ public class AdminService : IAdminService
 
     public async Task<IEnumerable<HistorialAccesoDto>> ObtenerHistorialPersonaAsync(int personaId)
     {
-        // 1. Consultar Visitantes 
+        // Visitantes
         var visitasDb = await _db.RegistrosVisitantes
             .Where(r => r.PersonaId == personaId)
-            .Select(r => new {
+            .Select(r => new
+            {
                 r.Id,
                 r.Persona.Nombre,
                 r.Persona.NumeroIdentificacion,
@@ -358,7 +436,6 @@ public class AdminService : IAdminService
             })
             .ToListAsync();
 
-        // Convertimos fechas de visitantes (Aplicando el Offset)
         var visitas = visitasDb.Select(r => new HistorialAccesoDto(
             r.Id, "Visitante", r.Nombre, null, r.NumeroIdentificacion,
             r.Area, r.Motivo,
@@ -367,10 +444,11 @@ public class AdminService : IAdminService
             r.MinutosEstancia, r.EstadoAcceso, r.CodigoGafete, r.Guardia
         ));
 
-        // 2. Consultar Proveedores
+        // Proveedores
         var proveedoresDb = await _db.RegistrosProveedores
             .Where(r => r.PersonaId == personaId)
-            .Select(r => new {
+            .Select(r => new
+            {
                 r.Id,
                 r.Persona.Nombre,
                 r.Persona.Empresa,
@@ -385,7 +463,6 @@ public class AdminService : IAdminService
             })
             .ToListAsync();
 
-        // Convertimos fechas de proveedores (Aplicando el Offset)
         var proveedores = proveedoresDb.Select(r => new HistorialAccesoDto(
             r.Id, "Proveedor", r.Nombre, r.Empresa, r.NumeroIdentificacion,
             null, r.Motivo,
@@ -394,20 +471,48 @@ public class AdminService : IAdminService
             r.MinutosEstancia, r.EstadoAcceso, r.CodigoGafete, r.Guardia
         ));
 
-        // 3. Unir y ordenar
-        return visitas.Concat(proveedores).OrderByDescending(r => r.FechaEntrada);
+        // Colaboradores
+        var colaboradoresDb = await _db.RegistrosColaboradores
+            .Where(r => r.PersonaId == personaId)
+            .Select(r => new
+            {
+                r.Id,
+                r.Persona.Nombre,
+                r.Persona.NumeroIdentificacion,
+                r.EmpresaContratista,
+                Motivo = r.Motivo.Nombre,
+                r.FechaEntrada,
+                r.FechaSalida,
+                r.MinutosEstancia,
+                r.EstadoAcceso,
+                CodigoGafete = r.Gafete != null ? r.Gafete.Codigo : null,
+                Guardia = r.PerfilEntrada != null ? r.PerfilEntrada.NombreCompleto : "Desconocido"
+            })
+            .ToListAsync();
+
+        var colaboradores = colaboradoresDb.Select(r => new HistorialAccesoDto(
+            r.Id, "Colaborador", r.Nombre, r.EmpresaContratista, r.NumeroIdentificacion,
+            null, r.Motivo,
+            r.FechaEntrada.Add(_offsetMexico),
+            r.FechaSalida.HasValue ? r.FechaSalida.Value.Add(_offsetMexico) : null,
+            r.MinutosEstancia, r.EstadoAcceso, r.CodigoGafete, r.Guardia
+        ));
+
+        return visitas.Concat(proveedores).Concat(colaboradores)
+                      .OrderByDescending(r => r.FechaEntrada);
     }
 
-    // ── Guardias (Refactorizado a Perfiles) ────────────────────────────
-    public async Task<(IEnumerable<GuardiaListDto> Items, int Total)> ObtenerGuardiasAsync(string? busqueda, int pagina, int porPagina)
+    // ── Guardias (Perfiles) ────────────────────────────────────────────
+    public async Task<(IEnumerable<GuardiaListDto> Items, int Total)> ObtenerGuardiasAsync(
+        string? busqueda, int pagina, int porPagina)
     {
         var query = _db.Perfiles
             .FromSqlRaw(@"
-            SELECT p.* FROM TBL_ROCLAND_ACCESOCONTROL_PERFILES p
-            INNER JOIN TBL_ROCLAND_SUPERADMIN_USUARIOS u 
-                ON p.SuperAdminUsuarioId = u.Id
-            WHERE u.Activo = 1
-        ")
+                SELECT p.* FROM TBL_ROCLAND_ACCESOCONTROL_PERFILES p
+                INNER JOIN TBL_ROCLAND_SUPERADMIN_USUARIOS u 
+                    ON p.SuperAdminUsuarioId = u.Id
+                WHERE u.Activo = 1
+            ")
             .AsNoTracking();
 
         if (!string.IsNullOrWhiteSpace(busqueda))
@@ -420,7 +525,6 @@ public class AdminService : IAdminService
 
         var total = await query.CountAsync();
 
-        // ── FIX: Adaptamos el mapeo al DTO original 
         var items = await query
             .OrderByDescending(g => g.Activo)
             .ThenBy(g => g.NombreCompleto)
@@ -452,36 +556,33 @@ public class AdminService : IAdminService
 
     public async Task<List<UsuarioSinPerfilDto>> ObtenerUsuariosSinPerfilAsync()
     {
-        // SQL directo: usuarios activos en SA con asignación a 'acceso-control'
-        // y rol en (Guardia, Supervisor, Gerente) que NO existan en Perfiles locales.
         const string sql = @"
-        SELECT 
-            u.Id AS SuperAdminUsuarioId,
-            u.NombreCompleto,
-            u.Username,
-            r.Nombre AS RolEnProyecto,
-            r.Nivel AS NivelRol
-        FROM TBL_ROCLAND_SUPERADMIN_USUARIOS u
-        INNER JOIN TBL_ROCLAND_SUPERADMIN_PROYECTO_USUARIO_ROL pur 
-            ON u.Id = pur.UsuarioId AND pur.Activo = 1
-        INNER JOIN TBL_ROCLAND_SUPERADMIN_PROYECTOS p 
-            ON pur.ProyectoId = p.Id AND p.Codigo = 'acceso-control' AND p.Activo = 1
-        INNER JOIN TBL_ROCLAND_SUPERADMIN_ROLES r 
-            ON pur.RolId = r.Id AND r.Activo = 1
-        WHERE u.Activo = 1
-          AND r.Nombre IN ('Guardia', 'Supervisor', 'Gerente')
-          AND NOT EXISTS (
-              SELECT 1 FROM TBL_ROCLAND_ACCESOCONTROL_PERFILES perf 
-              WHERE perf.SuperAdminUsuarioId = u.Id
-          )
-        ORDER BY u.NombreCompleto";
+            SELECT 
+                u.Id AS SuperAdminUsuarioId,
+                u.NombreCompleto,
+                u.Username,
+                r.Nombre AS RolEnProyecto,
+                r.Nivel AS NivelRol
+            FROM TBL_ROCLAND_SUPERADMIN_USUARIOS u
+            INNER JOIN TBL_ROCLAND_SUPERADMIN_PROYECTO_USUARIO_ROL pur 
+                ON u.Id = pur.UsuarioId AND pur.Activo = 1
+            INNER JOIN TBL_ROCLAND_SUPERADMIN_PROYECTOS p 
+                ON pur.ProyectoId = p.Id AND p.Codigo = 'acceso-control' AND p.Activo = 1
+            INNER JOIN TBL_ROCLAND_SUPERADMIN_ROLES r 
+                ON pur.RolId = r.Id AND r.Activo = 1
+            WHERE u.Activo = 1
+              AND r.Nombre IN ('Guardia', 'Supervisor', 'Gerente')
+              AND NOT EXISTS (
+                  SELECT 1 FROM TBL_ROCLAND_ACCESOCONTROL_PERFILES perf 
+                  WHERE perf.SuperAdminUsuarioId = u.Id
+              )
+            ORDER BY u.NombreCompleto";
 
         return await _db.Database.SqlQueryRaw<UsuarioSinPerfilDto>(sql).ToListAsync();
     }
 
     public async Task<bool> CrearPerfilAsync(CrearPerfilRequest request)
     {
-        // Validar que el usuario exista en SA y tenga rol permitido (misma lógica que arriba)
         var existeAsignacion = await _db.Database
             .SqlQueryRaw<int>(@"
                 SELECT COUNT(1) AS Value
@@ -497,16 +598,14 @@ public class AdminService : IAdminService
 
         if (existeAsignacion == 0) return false;
 
-        int? adminId = null;
-        adminId = _currentUserService.GetUserId() ?? 1;
+        int? adminId = _currentUserService.GetUserId() ?? 1;
 
         var nuevo = new Perfil
         {
             SuperAdminUsuarioId = request.SuperAdminUsuarioId,
             NombreCompleto = (await _db.Database.SqlQueryRaw<string>(
-        "SELECT NombreCompleto AS Value FROM TBL_ROCLAND_SUPERADMIN_USUARIOS WHERE Id = {0}",
-        request.SuperAdminUsuarioId
-    ).FirstOrDefaultAsync()) ?? "Sin nombre",
+                "SELECT NombreCompleto AS Value FROM TBL_ROCLAND_SUPERADMIN_USUARIOS WHERE Id = {0}",
+                request.SuperAdminUsuarioId).FirstOrDefaultAsync()) ?? "Sin nombre",
             NumeroEmpleado = request.NumeroEmpleado,
             Turno = request.Turno,
             Activo = request.Activo,
@@ -522,19 +621,11 @@ public class AdminService : IAdminService
         var perfil = await _db.Perfiles.FindAsync(perfilId);
         if (perfil == null) return false;
 
-        // 1. Si el estado ya es el mismo que se solicita, no hacemos nada más 
-        // y devolvemos 'true' porque el objetivo ya se cumple.
         if (perfil.Activo == activo) return true;
 
-        // 2. Si el estado es diferente, procedemos a cambiarlo
         perfil.Activo = activo;
+        perfil.ModificadoPor = _currentUserService.GetUserId() ?? 1;
 
-        int? adminId = null;
-        adminId = _currentUserService.GetUserId() ?? 1;
-
-        perfil.ModificadoPor = adminId;
-
-        // 4. Guardamos los cambios de forma segura
         return await _db.SaveChangesAsync() > 0;
     }
 
@@ -551,7 +642,6 @@ public class AdminService : IAdminService
     {
         _db.Areas.Add(new Area { Nombre = dto.Nombre });
         var ok = await _db.SaveChangesAsync() > 0;
-
         if (ok) _cache.Remove(CacheKeyAreas);
         return ok;
     }
@@ -562,7 +652,6 @@ public class AdminService : IAdminService
         if (area is null) return false;
         area.Activo = !area.Activo;
         var ok = await _db.SaveChangesAsync() > 0;
-
         if (ok) _cache.Remove(CacheKeyAreas);
         return ok;
     }
@@ -571,15 +660,18 @@ public class AdminService : IAdminService
     {
         return await _db.MotivosVisita
             .OrderBy(m => m.Nombre)
-            .Select(m => new MotivoDto(m.Id, m.Nombre, m.Activo))
+            .Select(m => new MotivoDto(m.Id, m.Nombre, m.TipoPersona, m.Activo))
             .ToListAsync();
     }
 
-    public async Task<bool> CrearMotivoAsync(CatalogoCreateDto dto)
+    public async Task<bool> CrearMotivoAsync(MotivoCreateDto dto)
     {
-        _db.MotivosVisita.Add(new MotivoVisita { Nombre = dto.Nombre });
+        _db.MotivosVisita.Add(new MotivoVisita
+        {
+            Nombre = dto.Nombre,
+            TipoPersona = dto.TipoPersona
+        });
         var ok = await _db.SaveChangesAsync() > 0;
-
         if (ok) _cache.Remove(CacheKeyMotivos);
         return ok;
     }
@@ -590,7 +682,6 @@ public class AdminService : IAdminService
         if (motivo is null) return false;
         motivo.Activo = !motivo.Activo;
         var ok = await _db.SaveChangesAsync() > 0;
-
         if (ok) _cache.Remove(CacheKeyMotivos);
         return ok;
     }
@@ -607,7 +698,6 @@ public class AdminService : IAdminService
     {
         _db.TiposIdentificacion.Add(new TipoIdentificacion { Nombre = dto.Nombre });
         var ok = await _db.SaveChangesAsync() > 0;
-
         if (ok) _cache.Remove(CacheKeyTiposId);
         return ok;
     }
@@ -618,12 +708,11 @@ public class AdminService : IAdminService
         if (tipo is null) return false;
         tipo.Activo = !tipo.Activo;
         var ok = await _db.SaveChangesAsync() > 0;
-
         if (ok) _cache.Remove(CacheKeyTiposId);
         return ok;
     }
 
-    // ── Exportar Excel ─────────────────────────────────────────────────
+    // ── Exportaciones ──────────────────────────────────────────────────
     public async Task<byte[]> ExportarExcelHoyAsync()
     {
         var hoy = DateTime.UtcNow.Date;
@@ -681,7 +770,6 @@ public class AdminService : IAdminService
         return ms.ToArray();
     }
 
-    // ── Exportar PDF ───────────────────────────────────────────────────
     public async Task<byte[]> ExportarPdfHoyAsync()
     {
         QuestPDF.Settings.License = LicenseType.Community;
@@ -772,7 +860,8 @@ public class AdminService : IAdminService
                                 .Text(text).FontColor(color ?? "#1E293B").FontSize(8);
                         }
 
-                        Cell(item.Tipo, item.Tipo == "Visitante" ? "#2563EB" : "#7C3AED");
+                        Cell(item.Tipo, item.Tipo == "Visitante" ? "#2563EB" :
+                                        item.Tipo == "Proveedor" ? "#7C3AED" : "#0EA5E9");
                         Cell(item.Nombre);
                         Cell(item.Empresa ?? "—");
                         Cell(item.NumeroIdentificacion);

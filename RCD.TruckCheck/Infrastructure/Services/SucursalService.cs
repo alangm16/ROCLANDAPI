@@ -74,6 +74,7 @@ namespace RCD.TruckCheck.Infrastructure.Services
             {
                 Id = sucursal.Id,
                 Nombre = sucursal.Nombre,
+                DistanciaCEDIS = sucursal.DistanciaCEDIS,
                 Activo = sucursal.Activo
             };
         }
@@ -89,6 +90,7 @@ namespace RCD.TruckCheck.Infrastructure.Services
                     {
                         Id = s.Id,
                         Nombre = s.Nombre,
+                        DistanciaCEDIS = s.DistanciaCEDIS,
                         Activo = s.Activo
                     })
                     .ToListAsync();

@@ -1,10 +1,11 @@
-﻿using Microsoft.Data.SqlClient;
+﻿using DocumentFormat.OpenXml.InkML;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using RCD.GuardiaRelevo.Application.DTOs;
 using RCD.GuardiaRelevo.Application.Interfaces;
 using RCD.GuardiaRelevo.Infrastructure.Data;
-using RCD.Shared.Kernel.Interfaces;
 using RCD.Shared.Kernel.Exceptions;
+using RCD.Shared.Kernel.Interfaces;
 using System.Text.Json;
 
 namespace RCD.GuardiaRelevo.Infrastructure.Services
@@ -30,6 +31,7 @@ namespace RCD.GuardiaRelevo.Infrastructure.Services
             int? userId = _currentUser.GetUserId();
             if (!userId.HasValue)
                 throw new UnauthorizedAccessException("Usuario no autenticado.");
+
             int idGuardia = userId.Value;
 
             // Serializar puntos al formato que espera el SP: [{"IdPunto":1,"Estado":1}, ...]
@@ -152,8 +154,66 @@ namespace RCD.GuardiaRelevo.Infrastructure.Services
                 Guardia = cabecera.Guardia,
                 Observacion = cabecera.Observacion,
                 TieneFirma = cabecera.TieneFirma,
+                Firma = cabecera.Firma,
                 Puntos = puntos
             };
+        }
+
+        // ── GetEstadoDiaAsync ────────────────────────────────────────────────
+        /// <summary>
+        /// Llama a SP_ROCLAND_RELEVO_ESTADO_DIA y devuelve el estado de los
+        /// 4 rondines del día consultado.  El SP hace toda la aritmética UTC↔local,
+        /// así que la app no necesita calcular nada.
+        /// </summary>
+        /// <param name="fechaLocal">
+        /// Fecha LOCAL del dispositivo (solo la parte fecha, sin hora).
+        /// Se envía desde la app como query param YYYY-MM-DD.
+        /// </param>
+        public async Task<EstadoDiaDto> GetEstadoDiaAsync(DateOnly fechaLocal)
+        {
+            int? userId = _currentUser.GetUserId();
+            if (!userId.HasValue)
+                throw new UnauthorizedAccessException("Usuario no autenticado.");
+
+            var pIdGuardia = new SqlParameter("@IdGuardia", userId.Value);
+            var pFechaLocal = new SqlParameter("@FechaLocal", fechaLocal.ToDateTime(TimeOnly.MinValue));
+
+            // ExecuteSqlRawAsync no puede devolver resultados; usamos FromSqlRaw en un DbSet sin entidad.
+            // La forma más limpia con EF Core es usar Database.SqlQueryRaw<T> (EF Core 7+).
+            // Si tu versión es anterior, usa el patrón ADO.NET mostrado en el bloque alternativo abajo.
+
+            // ── Opción A: EF Core 7+ (recomendada) ──────────────────────────
+            var filas = await _db.Database
+                .SqlQueryRaw<EstadoRondinRaw>(
+                    "EXEC SP_ROCLAND_RELEVO_ESTADO_DIA @IdGuardia, @FechaLocal",
+                    pIdGuardia, pFechaLocal)
+                .ToListAsync();
+
+            var dto = new EstadoDiaDto
+            {
+                Rondines = filas.Select(f => new EstadoRondinDto
+                {
+                    TipoRondin = f.TipoRondin,
+                    Existe = f.Existe,
+                    IdChecklist = f.IdChecklist,
+                    IdGuardiaQueLo = f.IdGuardiaQueLo,
+                    YoLoHice = f.YoLoHice
+                }).ToList()
+            };
+
+            return dto;
+        }
+
+        // Clase de mapeo interna para SqlQueryRaw (EF Core 7+).
+        // Agrégala al final del archivo ChecklistService.cs (dentro del namespace, fuera de la clase).
+        // EF Core necesita que sea pública o interna y tenga constructor sin parámetros.
+        internal class EstadoRondinRaw
+        {
+            public string TipoRondin { get; set; } = string.Empty;
+            public bool Existe { get; set; }
+            public int? IdChecklist { get; set; }
+            public int? IdGuardiaQueLo { get; set; }
+            public bool YoLoHice { get; set; }
         }
     }
 }

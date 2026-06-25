@@ -14,6 +14,8 @@ namespace RCD.TruckCheck.Domain.Models.Entities
         public bool LlantasBienEstado { get; set; }
         public bool LucesFuncionando { get; set; }
         public bool SinFugasVisibles { get; set; }
+        public int Kilometraje { get; set; }
+        public int NivelCombustible { get; set; }
         public string NombreChofer { get; set; } = string.Empty;
         public int? IdChofer { get; set; }
         public int IdGuardia { get; set; }

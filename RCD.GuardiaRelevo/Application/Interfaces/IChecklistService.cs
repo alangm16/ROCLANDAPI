@@ -21,5 +21,6 @@ namespace RCD.GuardiaRelevo.Application.Interfaces
         /// Detalle completo de un rondín: cabecera + resultado de cada punto.
         /// Lanza NotFoundException si el Id no existe.
         Task<ChecklistDetalleDto> GetDetalleAsync(int idChecklist);
+        Task<EstadoDiaDto> GetEstadoDiaAsync(DateOnly fechaLocal);
     }
 }

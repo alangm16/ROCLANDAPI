@@ -14,6 +14,7 @@ public class AccesoControlWebDbContext : DbContext
     {
         _currentUserService = currentUserService;
     }
+
     // =========================================================================
     // SETS DE DATOS
     // =========================================================================
@@ -25,6 +26,7 @@ public class AccesoControlWebDbContext : DbContext
     public DbSet<Perfil> Perfiles => Set<Perfil>();
     public DbSet<RegistroVisitante> RegistrosVisitantes => Set<RegistroVisitante>();
     public DbSet<RegistroProveedor> RegistrosProveedores => Set<RegistroProveedor>();
+    public DbSet<RegistroColaborador> RegistrosColaboradores => Set<RegistroColaborador>(); // ← NUEVO
     public DbSet<SolicitudPendiente> SolicitudesPendientes => Set<SolicitudPendiente>();
 
     // =========================================================================
@@ -52,7 +54,13 @@ public class AccesoControlWebDbContext : DbContext
         modelBuilder.Entity<MotivoVisita>(b =>
         {
             b.ToTable("TBL_ROCLAND_ACCESOCONTROL_MOTIVOVISITA");
+
             b.HasIndex(m => m.Nombre).IsUnique();
+
+            // TipoPersona: columna nueva agregada en parche v5.3
+            b.Property(m => m.TipoPersona)
+             .HasMaxLength(20)
+             .IsRequired();
         });
 
         // ── 4. Gafetes ────────────────────────────────────────────────────────
@@ -72,7 +80,6 @@ public class AccesoControlWebDbContext : DbContext
         {
             b.ToTable("TBL_ROCLAND_ACCESOCONTROL_PERSONAS");
 
-            // Constraint único compuesto: tipo + número de identificación
             b.HasIndex(p => new { p.TipoIdentificacionId, p.NumeroIdentificacion })
              .IsUnique();
 
@@ -89,12 +96,10 @@ public class AccesoControlWebDbContext : DbContext
         {
             b.ToTable("TBL_ROCLAND_ACCESOCONTROL_PERFILES");
 
-            // FK lógica — único por usuario de SA en este proyecto
             b.HasIndex(p => p.SuperAdminUsuarioId).IsUnique();
 
             b.Property(p => p.Turno).HasMaxLength(20);
 
-            // CreadoPor / ModificadoPor son FK lógicas a SA — sin constraint real
             b.Property(p => p.CreadoPor).HasColumnName("CreadoPor");
             b.Property(p => p.ModificadoPor).HasColumnName("ModificadoPor");
         });
@@ -116,7 +121,6 @@ public class AccesoControlWebDbContext : DbContext
              .HasMaxLength(20)
              .HasDefaultValue("Pendiente");
 
-            // Columnas calculadas PERSISTED — EF solo lee, nunca escribe
             b.Property(rv => rv.HoraEntrada).ValueGeneratedOnAddOrUpdate();
             b.Property(rv => rv.HoraSalida).ValueGeneratedOnAddOrUpdate();
             b.Property(rv => rv.MinutosEstancia).ValueGeneratedOnAddOrUpdate();
@@ -136,7 +140,6 @@ public class AccesoControlWebDbContext : DbContext
              .HasForeignKey(rv => rv.MotivoId)
              .OnDelete(DeleteBehavior.Restrict);
 
-            // Dos FK al mismo Perfil — EF necesita que sean explícitas
             b.HasOne(rv => rv.PerfilEntrada)
              .WithMany(p => p.EntradasVisitantes)
              .HasForeignKey(rv => rv.PerfilEntradaId)
@@ -172,7 +175,6 @@ public class AccesoControlWebDbContext : DbContext
              .HasMaxLength(20)
              .HasDefaultValue("Pendiente");
 
-            // Columnas calculadas PERSISTED
             b.Property(rp => rp.HoraEntrada).ValueGeneratedOnAddOrUpdate();
             b.Property(rp => rp.HoraSalida).ValueGeneratedOnAddOrUpdate();
             b.Property(rp => rp.MinutosEstancia).ValueGeneratedOnAddOrUpdate();
@@ -187,7 +189,6 @@ public class AccesoControlWebDbContext : DbContext
              .HasForeignKey(rp => rp.MotivoId)
              .OnDelete(DeleteBehavior.Restrict);
 
-            // Dos FK al mismo Perfil
             b.HasOne(rp => rp.PerfilEntrada)
              .WithMany(p => p.EntradasProveedores)
              .HasForeignKey(rp => rp.PerfilEntradaId)
@@ -206,7 +207,61 @@ public class AccesoControlWebDbContext : DbContext
              .OnDelete(DeleteBehavior.NoAction);
         });
 
-        // ── 9. SolicitudesPendientes ──────────────────────────────────────────
+        // ── 9. RegistroColaboradores ──────────────────────────────────────────
+        modelBuilder.Entity<RegistroColaborador>(b =>
+        {
+            b.ToTable("TBL_ROCLAND_ACCESOCONTROL_REGISTROCOLABORADORES", tb =>
+            {
+                tb.HasTrigger("TRG_AC_REGISTROCOLABORADORES_ASIGNAR_GAFETE");
+                tb.HasTrigger("TRG_AC_REGISTROCOLABORADORES_LIBERAR_GAFETE");
+            });
+
+            b.HasIndex(rc => rc.FechaEntrada);
+            b.HasIndex(rc => rc.PersonaId);
+            b.HasIndex(rc => rc.EstadoAcceso);
+
+            b.Property(rc => rc.EstadoAcceso)
+             .HasMaxLength(20)
+             .HasDefaultValue("Pendiente");
+
+            b.Property(rc => rc.EmpresaContratista).HasMaxLength(150);
+            b.Property(rc => rc.UnidadPlacas).HasMaxLength(30);
+
+            // Columnas calculadas PERSISTED — EF solo lee, nunca escribe
+            b.Property(rc => rc.HoraEntrada).ValueGeneratedOnAddOrUpdate();
+            b.Property(rc => rc.HoraSalida).ValueGeneratedOnAddOrUpdate();
+            b.Property(rc => rc.MinutosEstancia).ValueGeneratedOnAddOrUpdate();
+
+            b.HasOne(rc => rc.Persona)
+             .WithMany(p => p.RegistrosColaboradores)
+             .HasForeignKey(rc => rc.PersonaId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            b.HasOne(rc => rc.Motivo)
+             .WithMany(m => m.RegistrosColaboradores)
+             .HasForeignKey(rc => rc.MotivoId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            // Dos FK al mismo Perfil — se declaran explícitas igual que en Visitantes y Proveedores
+            b.HasOne(rc => rc.PerfilEntrada)
+             .WithMany(p => p.EntradasColaboradores)
+             .HasForeignKey(rc => rc.PerfilEntradaId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            b.HasOne(rc => rc.PerfilSalida)
+             .WithMany(p => p.SalidasColaboradores)
+             .HasForeignKey(rc => rc.PerfilSalidaId)
+             .IsRequired(false)
+             .OnDelete(DeleteBehavior.NoAction);
+
+            b.HasOne(rc => rc.Gafete)
+             .WithMany(g => g.RegistrosColaboradores)
+             .HasForeignKey(rc => rc.GafeteId)
+             .IsRequired(false)
+             .OnDelete(DeleteBehavior.NoAction);
+        });
+
+        // ── 10. SolicitudesPendientes ─────────────────────────────────────────
         modelBuilder.Entity<SolicitudPendiente>(b =>
         {
             b.ToTable("TBL_ROCLAND_ACCESOCONTROL_SOLICITUDESPENDIENTES");
@@ -223,7 +278,6 @@ public class AccesoControlWebDbContext : DbContext
              .HasForeignKey(s => s.PersonaId)
              .OnDelete(DeleteBehavior.Restrict);
 
-            // PerfilId = supervisor que resolvió (nullable)
             b.HasOne(s => s.PerfilResolutor)
              .WithMany(p => p.SolicitudesResueltas)
              .HasForeignKey(s => s.PerfilId)
@@ -237,7 +291,7 @@ public class AccesoControlWebDbContext : DbContext
     // =========================================================================
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
-        var userId = _currentUserService.GetUserId(); // SuperAdminUsuarioId del JWT
+        var userId = _currentUserService.GetUserId();
 
         foreach (var entry in ChangeTracker.Entries<AuditableEntity>())
         {

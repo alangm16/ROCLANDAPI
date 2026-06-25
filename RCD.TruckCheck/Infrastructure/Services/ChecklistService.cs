@@ -1,19 +1,22 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using RCD.TruckCheck.Application.DTOs;
 using RCD.TruckCheck.Application.DTOs.Common; 
 using RCD.TruckCheck.Application.Interfaces;
 using RCD.TruckCheck.Domain.Models.Entities;
 using RCD.TruckCheck.Infrastructure.Data;
+using RCD.Shared.Kernel.Interfaces;
 
 namespace RCD.TruckCheck.Infrastructure.Services
 {
     public class ChecklistService : IChecklistService
     {
         private readonly TruckChecklistDbContext _context;
-
-        public ChecklistService(TruckChecklistDbContext context)
+        private readonly ICurrentUserService _currentUser;
+        public ChecklistService(TruckChecklistDbContext context, ICurrentUserService currentUser)
         {
             _context = context;
+            _currentUser = currentUser;
         }
 
         public async Task<int> CrearChecklistAsync(CrearChecklistRequestDto request)
@@ -30,6 +33,8 @@ namespace RCD.TruckCheck.Infrastructure.Services
                 LlantasBienEstado = request.LlantasBienEstado,
                 LucesFuncionando = request.LucesFuncionando,
                 SinFugasVisibles = request.SinFugasVisibles,
+                Kilometraje = request.Kilometraje,
+                NivelCombustible = request.nivelCombustible,
                 Observacion = request.Observacion,
 
                 // Mapeamos los daños directamente aquí para guardarlos en cascada
@@ -51,65 +56,125 @@ namespace RCD.TruckCheck.Infrastructure.Services
             return nuevoChecklist.Id;
         }
 
-        public async Task<ResultadoPaginado<ChecklistHistorialResponseDto>> ObtenerHistorialAsync(FiltroChecklistRequestDto filtro)
+        public async Task<ResultadoPaginado<ChecklistHistorialResponseDto>> ObtenerHistorialAsync(
+    FiltroChecklistRequestDto filtro)
         {
-            // 1. Iniciamos la consulta incluyendo las tablas relacionadas (Haciendo los JOINs)
-            var query = _context.Checklists
-                .Include(c => c.Sucursal)
-                .Include(c => c.Vehiculo)
-                .AsNoTracking()
-                .AsQueryable();
+            var whereClauses = new List<string>();
+            var parameters = new List<SqlParameter>();
 
-            // 2. Aplicamos filtros dinámicos
             if (filtro.FechaInicio.HasValue)
-                query = query.Where(c => c.FechaHora >= filtro.FechaInicio.Value);
+            {
+                whereClauses.Add("c.FechaHora >= @FechaInicio");
+                parameters.Add(new SqlParameter("@FechaInicio", filtro.FechaInicio.Value));
+            }
 
             if (filtro.FechaFin.HasValue)
-                query = query.Where(c => c.FechaHora <= filtro.FechaFin.Value);
+            {
+                whereClauses.Add("c.FechaHora <= @FechaFin");
+                parameters.Add(new SqlParameter("@FechaFin", filtro.FechaFin.Value));
+            }
 
             if (!string.IsNullOrEmpty(filtro.TipoRegistro))
-                query = query.Where(c => c.TipoRegistro == filtro.TipoRegistro);
+            {
+                whereClauses.Add("c.TipoRegistro = @TipoRegistro");
+                parameters.Add(new SqlParameter("@TipoRegistro", filtro.TipoRegistro));
+            }
 
             if (filtro.IdSucursal.HasValue)
-                query = query.Where(c => c.IdSucursal == filtro.IdSucursal.Value);
+            {
+                whereClauses.Add("c.IdSucursal = @IdSucursal");
+                parameters.Add(new SqlParameter("@IdSucursal", filtro.IdSucursal.Value));
+            }
 
             if (!string.IsNullOrEmpty(filtro.PlacasVehiculo))
-                query = query.Where(c => c.Vehiculo.Placas.Contains(filtro.PlacasVehiculo));
+            {
+                whereClauses.Add("v.Placas LIKE '%' + @Placas + '%'");
+                parameters.Add(new SqlParameter("@Placas", filtro.PlacasVehiculo));
+            }
 
             if (!string.IsNullOrEmpty(filtro.NombreChofer))
-                query = query.Where(c => c.NombreChofer.Contains(filtro.NombreChofer));
+            {
+                whereClauses.Add("c.NombreChofer LIKE '%' + @NombreChofer + '%'");
+                parameters.Add(new SqlParameter("@NombreChofer", filtro.NombreChofer));
+            }
 
             if (filtro.IdGuardia.HasValue)
-                query = query.Where(c => c.IdGuardia == filtro.IdGuardia.Value);
+            {
+                whereClauses.Add("c.IdGuardia = @IdGuardia");
+                parameters.Add(new SqlParameter("@IdGuardia", filtro.IdGuardia.Value));
+            }
 
-            // 3. Ordenamos siempre del más reciente al más antiguo
-            query = query.OrderByDescending(c => c.FechaHora);
+            if (filtro.IdVehiculo.HasValue)
+            {
+                whereClauses.Add("c.IdVehiculo = @IdVehiculo");
+                parameters.Add(new SqlParameter("@IdVehiculo", filtro.IdVehiculo.Value));
+            }
 
-            // 4. Contamos cuántos registros cumplen los filtros ANTES de paginar
-            int totalRegistros = await query.CountAsync();
+            if (filtro.IdChofer.HasValue)
+            {
+                whereClauses.Add("c.IdChofer = @IdChofer");
+                parameters.Add(new SqlParameter("@IdChofer", filtro.IdChofer.Value));
+            }
 
-            // 5. Aplicamos paginación y mapeamos al DTO
-            var items = await query
-                .Skip((filtro.Pagina - 1) * filtro.RegistrosPorPagina)
-                .Take(filtro.RegistrosPorPagina)
-                .Select(c => new ChecklistHistorialResponseDto
+            string whereSql = whereClauses.Any()
+                ? "WHERE " + string.Join(" AND ", whereClauses)
+                : "";
+
+            string sql = $@"
+SELECT 
+    c.Id,
+    c.FechaHora AS FechaHoraLocal,
+    c.TipoRegistro,
+    s.Nombre AS Sucursal,
+    v.Placas,
+    c.NombreChofer,
+    u.NombreCompleto AS Guardia
+FROM TBL_ROCLAND_TRUCK_CHECKLIST c
+INNER JOIN TBL_ROCLAND_TRUCK_SUCURSALES s ON c.IdSucursal = s.Id
+INNER JOIN TBL_ROCLAND_TRUCK_VEHICULOS v ON c.IdVehiculo = v.Id
+INNER JOIN TBL_ROCLAND_SUPERADMIN_USUARIOS u ON c.IdGuardia = u.Id
+{whereSql}
+ORDER BY c.FechaHora DESC
+OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;
+
+SELECT COUNT(*)
+FROM TBL_ROCLAND_TRUCK_CHECKLIST c
+INNER JOIN TBL_ROCLAND_TRUCK_VEHICULOS v ON c.IdVehiculo = v.Id
+{whereSql};
+";
+
+            using var command = _context.Database.GetDbConnection().CreateCommand();
+            command.CommandText = sql;
+
+            parameters.Add(new SqlParameter("@Offset", (filtro.Pagina - 1) * filtro.RegistrosPorPagina));
+            parameters.Add(new SqlParameter("@PageSize", filtro.RegistrosPorPagina));
+
+            command.Parameters.AddRange(parameters.ToArray());
+
+            await _context.Database.OpenConnectionAsync();
+
+            using var reader = await command.ExecuteReaderAsync();
+
+            var items = new List<ChecklistHistorialResponseDto>();
+            while (await reader.ReadAsync())
+            {
+                items.Add(new ChecklistHistorialResponseDto
                 {
-                    Id = c.Id,
-                    // Ajuste de zona horaria (UTC-6) tal como lo tienes en tu vista SQL
-                    FechaHoraLocal = c.FechaHora.AddHours(-6),
-                    TipoRegistro = c.TipoRegistro,
-                    Sucursal = c.Sucursal.Nombre,
-                    Placas = c.Vehiculo.Placas,
-                    NombreChofer = c.NombreChofer,
-                    // NOTA: Como la tabla de Usuarios está en
-                    // , aquí solo tenemos el ID.
-                    // Si el frontend necesita el nombre, se cruza la información allá, 
-                    // o le mandas el string del ID por el momento.
-                    Guardia = c.IdGuardia.ToString()
-                })
-                .ToListAsync();
+                    Id = reader.GetInt32(0),
+                    FechaHoraLocal = reader.GetDateTime(1),
+                    TipoRegistro = reader.GetString(2),
+                    Sucursal = reader.GetString(3),
+                    Placas = reader.GetString(4),
+                    NombreChofer = reader.GetString(5),
+                    Guardia = reader.GetString(6)
+                });
+            }
 
-            // 6. Retornamos el objeto envolvente
+            await reader.NextResultAsync();
+            int totalRegistros = await reader.ReadAsync() ? reader.GetInt32(0) : 0;
+
+            await _context.Database.CloseConnectionAsync();
+
             return new ResultadoPaginado<ChecklistHistorialResponseDto>
             {
                 Items = items,
@@ -121,44 +186,88 @@ namespace RCD.TruckCheck.Infrastructure.Services
 
         public async Task<ChecklistDetalleResponseDto?> ObtenerChecklistPorIdAsync(int id)
         {
-            var checklist = await _context.Checklists
-                .Include(c => c.Sucursal)
-                .Include(c => c.Vehiculo)
-                .Include(c => c.DaniosReportados) // Traemos la tabla intermedia
-                    .ThenInclude(d => d.ZonaDanio) // Traemos los nombres de las zonas
-                .AsNoTracking()
-                .FirstOrDefaultAsync(c => c.Id == id);
+            string sql = @"
+SELECT 
+    c.Id,
+    c.FechaHora AS FechaHoraLocal,
+    c.TipoRegistro,
+    s.Nombre AS Sucursal,
+    v.Placas,
+    c.NombreChofer,
+    u.NombreCompleto AS Guardia,
+    c.Candados,
+    c.Licencia,
+    c.SinDaniosNuevos,
+    c.LlantasBienEstado,
+    c.LucesFuncionando,
+    c.SinFugasVisibles,
+    c.Kilometraje,
+    c.nivelCombustible,
+    c.Observacion,
+    c.FechaCreacion
+FROM TBL_ROCLAND_TRUCK_CHECKLIST c
+INNER JOIN TBL_ROCLAND_TRUCK_SUCURSALES s ON c.IdSucursal = s.Id
+INNER JOIN TBL_ROCLAND_TRUCK_VEHICULOS v ON c.IdVehiculo = v.Id
+INNER JOIN TBL_ROCLAND_SUPERADMIN_USUARIOS u ON c.IdGuardia = u.Id
+WHERE c.Id = @Id;
 
-            if (checklist == null) return null;
+SELECT 
+    d.Id,
+    d.IdChecklist,
+    d.IdZonaDanio,
+    z.Nombre AS NombreZona,
+    d.Notas
+FROM TBL_ROCLAND_TRUCK_CHECKLIST_DANIOS d
+INNER JOIN TBL_ROCLAND_TRUCK_ZONAS_DANIO z ON d.IdZonaDanio = z.Id
+WHERE d.IdChecklist = @Id;
+";
 
-            return new ChecklistDetalleResponseDto
+            using var command = _context.Database.GetDbConnection().CreateCommand();
+            command.CommandText = sql;
+            command.Parameters.Add(new SqlParameter("@Id", id));
+
+            await _context.Database.OpenConnectionAsync();
+            using var reader = await command.ExecuteReaderAsync();
+
+            if (!await reader.ReadAsync()) return null;
+
+            var detalle = new ChecklistDetalleResponseDto
             {
-                Id = checklist.Id,
-                FechaHoraLocal = checklist.FechaHora.AddHours(-6),
-                TipoRegistro = checklist.TipoRegistro,
-                Sucursal = checklist.Sucursal.Nombre,
-                Placas = checklist.Vehiculo.Placas,
-                NombreChofer = checklist.NombreChofer,
-                Guardia = checklist.IdGuardia.ToString(),
-                Candados = checklist.Candados,
-                Licencia = checklist.Licencia,
-                SinDaniosNuevos = checklist.SinDaniosNuevos,
-                LlantasBienEstado = checklist.LlantasBienEstado,
-                LucesFuncionando = checklist.LucesFuncionando,
-                SinFugasVisibles = checklist.SinFugasVisibles,
-                Observacion = checklist.Observacion,
-                FechaCreacion = checklist.FechaCreacion,
-
-                // Mapeamos la lista de daños
-                DaniosReportados = checklist.DaniosReportados.Select(d => new ChecklistDanioResponseDto
-                {
-                    Id = d.Id,
-                    IdChecklist = d.IdChecklist,
-                    IdZonaDanio = d.IdZonaDanio,
-                    NombreZona = d.ZonaDanio.Nombre,
-                    Notas = d.Notas
-                }).ToList()
+                Id = reader.GetInt32(0),
+                FechaHoraLocal = reader.GetDateTime(1),
+                TipoRegistro = reader.GetString(2),
+                Sucursal = reader.GetString(3),
+                Placas = reader.GetString(4),
+                NombreChofer = reader.GetString(5),
+                Guardia = reader.GetString(6),
+                Candados = reader.GetBoolean(7),
+                Licencia = reader.GetBoolean(8),
+                SinDaniosNuevos = reader.GetBoolean(9),
+                LlantasBienEstado = reader.GetBoolean(10),
+                LucesFuncionando = reader.GetBoolean(11),
+                SinFugasVisibles = reader.GetBoolean(12),
+                Kilometraje = reader.GetInt32(13),
+                nivelCombustible = reader.GetInt32(14),
+                Observacion = reader.IsDBNull(15) ? null : reader.GetString(15),
+                FechaCreacion = reader.GetDateTime(16),
+                DaniosReportados = new List<ChecklistDanioResponseDto>()
             };
+
+            await reader.NextResultAsync();
+            while (await reader.ReadAsync())
+            {
+                detalle.DaniosReportados.Add(new ChecklistDanioResponseDto
+                {
+                    Id = reader.GetInt32(0),
+                    IdChecklist = reader.GetInt32(1),
+                    IdZonaDanio = reader.GetInt32(2),
+                    NombreZona = reader.GetString(3),
+                    Notas = reader.IsDBNull(4) ? null : reader.GetString(4)
+                });
+            }
+
+            await _context.Database.CloseConnectionAsync();
+            return detalle;
         }
 
         public async Task<CatalogosMobileResponseDto> ObtenerCatalogosParaMovilAsync()
@@ -180,4 +289,4 @@ namespace RCD.TruckCheck.Infrastructure.Services
             };
         }
     }
-} 
+}

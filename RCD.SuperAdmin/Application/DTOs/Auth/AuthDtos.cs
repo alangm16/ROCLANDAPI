@@ -101,3 +101,8 @@ public record TokenClaimsDto(
     int? NivelRol,
     string Plataforma
 );
+
+public record CambiarProyectoDto(
+    string CodigoProyecto,
+    string Plataforma
+);

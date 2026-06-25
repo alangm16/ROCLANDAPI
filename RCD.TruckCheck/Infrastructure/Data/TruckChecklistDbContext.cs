@@ -1,8 +1,9 @@
 ﻿using DocumentFormat.OpenXml.InkML;
 using Microsoft.EntityFrameworkCore;
 using RCD.Shared.Kernel.Interfaces;
-using RCD.TruckCheck.Domain.Models.Entities;
+using RCD.SuperAdmin.Domain.Entities;
 using RCD.TruckCheck.Application.DTOs.ViewsDtos;
+using RCD.TruckCheck.Domain.Models.Entities;
 
 namespace RCD.TruckCheck.Infrastructure.Data
 {
@@ -25,8 +26,17 @@ namespace RCD.TruckCheck.Infrastructure.Data
         public DbSet<Checklist_Danios> ChecklistDanios => Set<Checklist_Danios>();
         public DbSet<TruckPuedeEntrar> TrucksPuedenEntrar => Set<TruckPuedeEntrar>();
         public DbSet<TruckPuedeSalir> TrucksPuedenSalir => Set<TruckPuedeSalir>();
+        public DbSet<RoclandTruckChecklistDto> ChecklistView => Set<RoclandTruckChecklistDto>();
+        public DbSet<TiposMantenimiento> TiposMantenimiento => Set<TiposMantenimiento>();
+        public DbSet<ProgramasMantenimiento> ProgramasMantenimiento => Set<ProgramasMantenimiento>();
+        public DbSet<Mantenimiento> Mantenimientos => Set<Mantenimiento>();
+        public DbSet<TruckViajeDto> TruckViajes => Set<TruckViajeDto>();
+        public DbSet<TruckRendimientoDto> TruckRendimiento => Set<TruckRendimientoDto>();
+        public DbSet<TruckAlertaMantenimientoDto> TruckAlertasMantenimiento
+                => Set<TruckAlertaMantenimientoDto>();
+        public DbSet<TruckAlertaKmAnomaloDto> TruckAlertasKmAnomalo
+                => Set<TruckAlertaKmAnomaloDto>();
 
-        // Interceptor para Auditoría y Autocompletado
         public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         {
             var entries = ChangeTracker.Entries<Checklist>()
@@ -34,28 +44,20 @@ namespace RCD.TruckCheck.Infrastructure.Data
 
             foreach (var entry in entries)
             {
-                // 1. Asigna fecha de creación automáticamente
                 entry.Entity.FechaCreacion = DateTime.Now;
-
-                // 2. Si la fecha de la transacción no fue seteada desde el frontend/controlador, usa la hora actual
                 if (entry.Entity.FechaHora == default)
                 {
                     entry.Entity.FechaHora = DateTime.Now;
                 }
-
-                // 3. Asignación automática del guardia usando tu ICurrentUserService
                 if (entry.Entity.IdGuardia == 0)
                 {
                     int? userId = _currentUserService.GetUserId();
-
                     if (userId.HasValue)
                     {
                         entry.Entity.IdGuardia = userId.Value;
                     }
                     else
                     {
-                        // Dependiendo de tus reglas de negocio, podrías lanzar una excepción aquí 
-                        // si es estrictamente obligatorio que un guardia esté logueado para guardar.
                         throw new UnauthorizedAccessException("No se pudo identificar al guardia en sesión para registrar el checklist.");
                     }
                 }
@@ -68,12 +70,20 @@ namespace RCD.TruckCheck.Infrastructure.Data
         {
             base.OnModelCreating(modelBuilder);
 
+            // ═══════════════════════════════════════════════════════
+            // Ignorar entidades de otros contextos (SuperAdmin)
+            // ═══════════════════════════════════════════════════════
+            modelBuilder.Ignore<ProyectoUsuarioRol>();
+
             ConfigurarVehiculo(modelBuilder);
             ConfigurarSucursal(modelBuilder);
             ConfigurarChofer(modelBuilder);
             ConfigurarChecklist(modelBuilder);
             ConfigurarZonasDanio(modelBuilder);
             ConfigurarChecklistDanios(modelBuilder);
+            ConfigurarTiposMantenimiento(modelBuilder);
+            ConfigurarProgramasMantenimiento(modelBuilder);
+            ConfigurarMantenimientos(modelBuilder);
             ConfigurarVistasDisponibles(modelBuilder);
         }
 
@@ -85,9 +95,12 @@ namespace RCD.TruckCheck.Infrastructure.Data
                 e.HasKey(x => x.Id);
 
                 e.Property(x => x.Placas).HasMaxLength(20).IsRequired();
+                e.Property(x => x.UltimoKilometraje).HasMaxLength(7).IsRequired();
                 e.Property(x => x.Activo).HasDefaultValue(true);
 
-                // CONSTRAINT ÚNICO para placas
+                e.Property(x => x.Marca).HasMaxLength(20);
+                e.Property(x => x.Modelo).HasMaxLength(20);
+
                 e.HasIndex(x => x.Placas)
                  .IsUnique()
                  .HasDatabaseName("UQ_TRUCK_VEHICULOS_Placas");
@@ -116,7 +129,6 @@ namespace RCD.TruckCheck.Infrastructure.Data
                 e.Property(x => x.Nombre).HasMaxLength(150).IsRequired();
                 e.Property(x => x.Activo).HasDefaultValue(true);
 
-                // CONSTRAINT ÚNICO para nombre del chofer
                 e.HasIndex(x => x.Nombre)
                  .IsUnique()
                  .HasDatabaseName("UQ_TRUCK_CHOFERES_Nombre");
@@ -138,8 +150,8 @@ namespace RCD.TruckCheck.Infrastructure.Data
                 e.Property(x => x.NombreChofer).HasMaxLength(150).IsRequired();
                 e.Property(x => x.Observacion).HasMaxLength(500);
 
-                e.Property(x => x.FechaHora).HasDefaultValueSql("SYSUTCDATETIME()");
-                e.Property(x => x.FechaCreacion).HasDefaultValueSql("SYSUTCDATETIME()");
+                e.Property(x => x.FechaHora);
+                e.Property(x => x.FechaCreacion);
 
                 e.HasIndex(x => x.IdVehiculo).HasDatabaseName("IX_TRUCK_CHECKLIST_IdVehiculo");
                 e.HasIndex(x => x.IdSucursal).HasDatabaseName("IX_TRUCK_CHECKLIST_IdSucursal");
@@ -186,19 +198,116 @@ namespace RCD.TruckCheck.Infrastructure.Data
 
                 e.Property(x => x.Notas).HasMaxLength(250);
 
-                // Relación con Checklist (Con Delete en Cascada para coincidir con SQL)
                 e.HasOne(cd => cd.Checklist)
-                 .WithMany(c => c.DaniosReportados) // Asumiendo que agregaste esta colección en Checklist.cs
+                 .WithMany(c => c.DaniosReportados)
                  .HasForeignKey(cd => cd.IdChecklist)
                  .OnDelete(DeleteBehavior.Cascade)
                  .HasConstraintName("FK_Danios_Checklist");
 
-                // Relación con la Zona de Daño
                 e.HasOne(cd => cd.ZonaDanio)
                  .WithMany(z => z.ChecklistsConDanio)
                  .HasForeignKey(cd => cd.IdZonaDanio)
-                 .OnDelete(DeleteBehavior.Restrict) // Restrict para evitar borrar zonas en uso
+                 .OnDelete(DeleteBehavior.Restrict)
                  .HasConstraintName("FK_Danios_Zona");
+            });
+        }
+
+        private static void ConfigurarTiposMantenimiento(ModelBuilder mb)
+        {
+            mb.Entity<TiposMantenimiento>(e =>
+            {
+                e.ToTable("TBL_TRUCK_TIPOS_MANTENIMIENTO");
+                e.HasKey(x => x.Id);
+
+                e.Property(x => x.Nombre).HasMaxLength(100).IsRequired();
+                e.Property(x => x.Activo).HasDefaultValue(true);
+
+                e.HasIndex(x => x.Nombre)
+                 .IsUnique()
+                 .HasDatabaseName("UQ_TIPOS_MANT_Nombre");
+            });
+        }
+
+        private static void ConfigurarProgramasMantenimiento(ModelBuilder mb)
+        {
+            mb.Entity<ProgramasMantenimiento>(e =>
+            {
+                e.ToTable("TBL_TRUCK_PROGRAMAS_MANTENIMIENTO");
+
+                e.HasKey(x => x.Id);
+
+                e.Property(x => x.IntervaloKm);
+                e.Property(x => x.IntervaloDias);
+
+                e.Property(x => x.Activo)
+                    .HasDefaultValue(true);
+
+                e.HasIndex(x => new { x.IdVehiculo, x.IdTipoMantenimiento })
+                    .IsUnique()
+                    .HasDatabaseName("UQ_PROG_MANT_Vehiculo_Tipo");
+
+                e.HasOne(x => x.Vehiculo)
+                    .WithMany(v => v.ProgramasMantenimiento)
+                    .HasForeignKey(x => x.IdVehiculo)
+                    .HasConstraintName("FK_PROG_MANT_Vehiculo")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                e.HasOne(x => x.TipoMantenimiento)
+                    .WithMany(t => t.ProgramasMantenimiento)
+                    .HasForeignKey(x => x.IdTipoMantenimiento)
+                    .HasConstraintName("FK_PROG_MANT_Tipo")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                e.HasCheckConstraint(
+                    "CK_PROG_MANT_AlMenosUnIntervalo",
+                    "[IntervaloKm] IS NOT NULL OR [IntervaloDias] IS NOT NULL"
+                );
+            });
+        }
+
+        private static void ConfigurarMantenimientos(ModelBuilder mb)
+        {
+            mb.Entity<Mantenimiento>(e =>
+            {
+                e.ToTable("TBL_TRUCK_MANTENIMIENTOS");
+
+                e.HasKey(x => x.Id);
+
+                e.Property(x => x.FechaRealizacion)
+                    .IsRequired();
+
+                e.Property(x => x.KmAlMomento)
+                    .IsRequired();
+
+                e.Property(x => x.Costo)
+                    .HasColumnType("decimal(10,2)");
+
+                e.Property(x => x.Taller)
+                    .HasMaxLength(100);
+
+                e.Property(x => x.Observaciones)
+                    .HasMaxLength(500);
+
+                e.Property(x => x.FechaCreacion)
+                    .HasDefaultValueSql("GETDATE()");
+
+                // ═══════════════════════════════════════════════════════
+                // Ignorar la navegación a Usuario (Supervisor)
+                // ═══════════════════════════════════════════════════════
+
+                e.HasOne(x => x.Vehiculo)
+                    .WithMany(v => v.Mantenimientos)
+                    .HasForeignKey(x => x.IdVehiculo)
+                    .HasConstraintName("FK_MANT_Vehiculo")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                e.HasOne(x => x.TipoMantenimiento)
+                    .WithMany(t => t.Mantenimientos)
+                    .HasForeignKey(x => x.IdTipoMantenimiento)
+                    .HasConstraintName("FK_MANT_Tipo")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                // La relación con Supervisor ya no se configura
             });
         }
 
@@ -213,6 +322,36 @@ namespace RCD.TruckCheck.Infrastructure.Data
             mb.Entity<TruckPuedeSalir>(e =>
             {
                 e.ToView("VW_TRUCK_CAMIONES_PUEDEN_SALIR");
+                e.HasNoKey();
+            });
+
+            mb.Entity<RoclandTruckChecklistDto>(e =>
+            {
+                e.ToView("VW_ROCLAND_TRUCK_CHECKLIST");
+                e.HasNoKey();
+            });
+
+            mb.Entity<TruckViajeDto>(e =>
+            {
+                e.ToView("VW_TRUCK_VIAJES");
+                e.HasNoKey();
+            });
+
+            mb.Entity<TruckRendimientoDto>(e =>
+            {
+                e.ToView("VW_TRUCK_RENDIMIENTO");
+                e.HasNoKey();
+            });
+
+            mb.Entity<TruckAlertaMantenimientoDto>(e =>
+            {
+                e.ToView("VW_TRUCK_ALERTAS_MANTENIMIENTO");
+                e.HasNoKey();
+            });
+
+            mb.Entity<TruckAlertaKmAnomaloDto>(e =>
+            {
+                e.ToView("VW_TRUCK_ALERTAS_KM_ANOMALO");
                 e.HasNoKey();
             });
         }

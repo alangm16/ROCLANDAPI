@@ -13,6 +13,8 @@ public class PersonaBusquedaResponse
     public string? Email { get; set; }
     public int TotalVisitas { get; set; }
     public DateTime? FechaUltimaVisita { get; set; }
+
+    public bool TieneFoto { get; set; }
 }
 
 // ── Catálogos para los dropdowns ──────────────────────────────────────

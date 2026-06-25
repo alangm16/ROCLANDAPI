@@ -31,4 +31,6 @@ public interface IAuthService
     Task LogoutAsync(int usuarioId, string plataforma, int? proyectoId);
 
     Task<IEnumerable<ProyectoAccesoDto>> DescubrirProyectosAsync(string username);
+
+    Task<AuthResultDto> CambiarProyectoAsync(int usuarioId, CambiarProyectoDto dto, string? ipAddress = null);
 }

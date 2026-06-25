@@ -12,7 +12,7 @@ namespace RCD.GuardiaRelevo.Domain.Models.Views
         public bool TodoOK { get; set; }
         public string Observacion { get; set; } = string.Empty;
         public bool TieneFirma { get; set; }
-
+        public byte[]? Firma { get; set; }
         public DateTime FechaHora {  get; set; }
     }
 }

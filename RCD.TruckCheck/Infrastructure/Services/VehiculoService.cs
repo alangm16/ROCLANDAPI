@@ -82,6 +82,10 @@ namespace RCD.TruckCheck.Infrastructure.Services
             {
                 Id = vehiculo.Id,
                 Placas = vehiculo.Placas,
+                UltimoKilometraje = vehiculo.UltimoKilometraje,
+                Marca = vehiculo.Marca,
+                Modelo  = vehiculo.Modelo,
+                CapacidadTanque = vehiculo.CapacidadTanque,
                 Activo = vehiculo.Activo
             };
         }
@@ -99,6 +103,10 @@ namespace RCD.TruckCheck.Infrastructure.Services
                     {
                         Id = v.Id,
                         Placas = v.Placas,
+                        UltimoKilometraje = v.UltimoKilometraje,
+                        Marca = v.Marca,
+                        Modelo = v.Modelo,
+                        CapacidadTanque= v.CapacidadTanque,
                         Activo = v.Activo
                     })
                     .ToListAsync();

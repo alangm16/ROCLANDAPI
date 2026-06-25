@@ -14,4 +14,6 @@ public class Perfil : AuditableEntity
     public ICollection<RegistroProveedor> EntradasProveedores { get; set; } = [];
     public ICollection<RegistroProveedor> SalidasProveedores { get; set; } = [];
     public ICollection<SolicitudPendiente> SolicitudesResueltas { get; set; } = [];
+    public ICollection<RegistroColaborador> EntradasColaboradores { get; set; } = [];
+    public ICollection<RegistroColaborador> SalidasColaboradores { get; set; } = [];
 }

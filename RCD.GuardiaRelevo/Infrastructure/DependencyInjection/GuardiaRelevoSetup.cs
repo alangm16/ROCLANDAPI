@@ -23,6 +23,7 @@ namespace RCD.GuardiaRelevo.Infrastructure.DependencyInjection
             services.AddScoped<IFotosService, FotosService>();
             services.AddScoped<IIncidenciasService, IncidenciasService>();
             services.AddScoped<IPuntosService, PuntosService>();
+            services.AddScoped<IDashboardService, DashboardService>();
 
             return services;
         }

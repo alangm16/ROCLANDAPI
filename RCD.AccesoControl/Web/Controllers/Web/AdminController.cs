@@ -47,9 +47,14 @@ public class AdminController : ControllerBase
 
     // ── Personas ───────────────────────────────────────────────────────
     [HttpGet("personas")]
-    public async Task<IActionResult> Personas([FromQuery] string? busqueda, [FromQuery] int page = 1, [FromQuery] int pageSize = 10)
+    public async Task<IActionResult> Personas(
+    [FromQuery] string? busqueda,
+    [FromQuery] int page = 1,
+    [FromQuery] int pageSize = 10,
+    [FromQuery] string? orden = null) // "frecuencia", "alfabetico", "fecha", "ultimavisita"
     {
-        var (items, total) = await _admin.ObtenerPersonasPaginadasAsync(busqueda, page, pageSize);
+        var (items, total) = await _admin.ObtenerPersonasPaginadasAsync(
+            busqueda, page, pageSize, orden);
         return Ok(new { Items = items, Total = total });
     }
 
@@ -108,7 +113,7 @@ public class AdminController : ControllerBase
         => Ok(await _admin.ToggleAreaAsync(id));
 
     [HttpPost("motivos")]
-    public async Task<IActionResult> CrearMotivo(CatalogoCreateDto dto)
+    public async Task<IActionResult> CrearMotivo([FromBody] MotivoCreateDto dto)
         => Ok(await _admin.CrearMotivoAsync(dto));
     [HttpPut("motivos/{id}/toggle")]
     public async Task<IActionResult> ToggleMotivo(int id)

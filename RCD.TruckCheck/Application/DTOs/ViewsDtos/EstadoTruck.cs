@@ -4,11 +4,13 @@
     {
         public int Id { get; set; }
         public string Placas { get; set; } = string.Empty;
+        public int UltimoKilometraje { get; set; }
     }
 
     public class TruckPuedeSalir
     {
         public int Id { get; set; }
         public string Placas { get; set; } = string.Empty;
+        public int UltimoKilometraje { get; set; }
     }
 }

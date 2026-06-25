@@ -11,6 +11,8 @@ services:
       - ASPNETCORE_ENVIRONMENT=Production
     volumes:
       - C:\RoclandConfig\AccesoControl:C:\app\Modules\AccesoControlConfig:ro
-      - C:\RoclandConfig\GuardiaRelevo:C:\app\Modules\GuardiaRelevoConfig:ro
       - C:\RoclandConfig\SuperAdmin:C:\app\Modules\SuperAdminConfig:ro
+      - C:\RoclandConfig\TruckCheck:C:\app\Modules\TruckCheckConfig:ro
+      
+      - C:\DevRoclandConfig\GuardiaRelevo:C:\app\Modules\GuardiaRelevoConfig:ro
     entrypoint: ["dotnet", "Rocland.Api.dll"]

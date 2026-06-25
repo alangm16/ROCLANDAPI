@@ -134,4 +134,23 @@ public class AuthController(
         // 3. Fallback a la IP de la conexión (si entra directo sin proxy)
         return HttpContext.Connection.RemoteIpAddress?.ToString() ?? "IP desconocida";
     }
+
+    [HttpPost("cambiar-proyecto")]
+    [Authorize]
+    public async Task<IActionResult> CambiarProyecto([FromBody] CambiarProyectoDto request)
+    {
+        var userId = currentUserService.GetUserId();
+        if (userId is null) return Unauthorized();
+
+        var ipAddress = ObtenerIpRealCliente();
+        try
+        {
+            var result = await authService.CambiarProyectoAsync(userId.Value, request, ipAddress);
+            return Ok(result);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { mensaje = ex.Message });
+        }
+    }
 }

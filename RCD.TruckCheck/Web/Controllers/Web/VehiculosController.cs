@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RCD.TruckCheck.Application.DTOs;
+using RCD.TruckCheck.Application.DTOs.ViewsDtos;
 using RCD.TruckCheck.Application.Interfaces;
 
 namespace RCD.TruckCheck.Web.Controllers.Web
@@ -79,6 +80,22 @@ namespace RCD.TruckCheck.Web.Controllers.Web
                 return NotFound(new { mensaje = "Vehículo no encontrado." });
 
             return NoContent(); // HTTP 204
+        }
+
+        [HttpGet("pueden-entrar")]
+        [Authorize(Roles = "Supervisor, Gerente")]
+        public async Task<ActionResult<IEnumerable<TruckPuedeEntrar>>> ObtenerTrucksPuedenEntrar()
+        {
+            var result = await _vehiculoService.ObtenerTrucksFueraAsync();
+            return Ok(result);
+        }
+
+        [HttpGet("pueden-salir")]
+        [Authorize(Roles = "Supervisor, Gerente")]
+        public async Task<ActionResult<IEnumerable<TruckPuedeSalir>>> ObtenerTrucksPuedenSalir()
+        {
+            var result = await _vehiculoService.ObtenerTrucksDentroAsync();
+            return Ok(result);
         }
 
     }

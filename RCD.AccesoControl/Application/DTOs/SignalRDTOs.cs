@@ -3,6 +3,7 @@
 public record NuevaSolicitudEvent(
     int SolicitudId,
     int RegistroId,
+    int PersonaId,
     string TipoRegistro,
     string NombrePersona,
     string? Empresa,
@@ -10,7 +11,9 @@ public record NuevaSolicitudEvent(
     string TipoID,
     string Motivo,
     string? Area,
-    DateTime FechaSolicitud
+    DateTime FechaSolicitud,
+
+    bool TieneFoto
 );
 
 public record SolicitudResueltaEvent(
