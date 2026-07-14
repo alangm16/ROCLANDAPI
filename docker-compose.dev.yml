@@ -14,4 +14,9 @@ services:
       - C:\DevRoclandConfig\GuardiaRelevo:C:\app\Modules\GuardiaRelevoConfig:ro
       - C:\DevRoclandConfig\TruckCheck:C:\app\Modules\TruckCheckConfig:ro
       - C:\DevRoclandConfig\SuperAdmin:C:\app\Modules\SuperAdminConfig:ro
+      - C:\DevRoclandConfig\Home:C:\app\Modules\HomeConfig:ro
+      - ofertas_imagenes:C:\AppData\LandingImages\Ofertas
     entrypoint: ["dotnet", "Rocland.Api.dll"]
+
+volumes:
+  ofertas_imagenes:

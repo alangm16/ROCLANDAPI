@@ -216,7 +216,7 @@ namespace RCD.TruckCheck.Infrastructure.Data
         {
             mb.Entity<TiposMantenimiento>(e =>
             {
-                e.ToTable("TBL_TRUCK_TIPOS_MANTENIMIENTO");
+                e.ToTable("TBL_ROCLAND_TRUCK_TIPOS_MANTENIMIENTO");
                 e.HasKey(x => x.Id);
 
                 e.Property(x => x.Nombre).HasMaxLength(100).IsRequired();
@@ -232,7 +232,7 @@ namespace RCD.TruckCheck.Infrastructure.Data
         {
             mb.Entity<ProgramasMantenimiento>(e =>
             {
-                e.ToTable("TBL_TRUCK_PROGRAMAS_MANTENIMIENTO");
+                e.ToTable("TBL_ROCLAND_TRUCK_PROGRAMAS_MANTENIMIENTO");
 
                 e.HasKey(x => x.Id);
 
@@ -269,7 +269,7 @@ namespace RCD.TruckCheck.Infrastructure.Data
         {
             mb.Entity<Mantenimiento>(e =>
             {
-                e.ToTable("TBL_TRUCK_MANTENIMIENTOS");
+                e.ToTable("TBL_ROCLAND_TRUCK_MANTENIMIENTOS");
 
                 e.HasKey(x => x.Id);
 

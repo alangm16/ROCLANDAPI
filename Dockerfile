@@ -38,6 +38,9 @@ RUN dotnet publish "RCD.TruckCheck.csproj" -c Release -o /app/publish/Modules/Tr
 WORKDIR "/src/RCD.SuperAdmin"
 RUN dotnet publish "RCD.SuperAdmin.csproj" -c Release -o /app/publish/Modules/SuperAdmin /p:UseAppHost=false
 
+WORKDIR "/src/RCD.Home"
+RUN dotnet publish "RCD.Home.csproj" -c Release -o /app/publish/Modules/Home /p:UseAppHost=false
+
 # 2. Etapa final: Runtime
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-nanoserver-ltsc2022 AS final
 WORKDIR /app

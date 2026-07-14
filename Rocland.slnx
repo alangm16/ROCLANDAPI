@@ -20,6 +20,9 @@
   <Folder Name="/src/Projects/GuardiaRelevo/">
     <Project Path="RCD.GuardiaRelevo/RCD.GuardiaRelevo.csproj" Id="855d9c5c-7f12-4dfa-8b75-419a746fd2fa" />
   </Folder>
+  <Folder Name="/src/Projects/Home/">
+    <Project Path="RCD.Home/RCD.Home.csproj" Id="fbda373a-6e67-4a9a-bc6b-36921ba2b933" />
+  </Folder>
   <Folder Name="/src/Projects/TruckCheck/">
     <Project Path="RCD.TruckCheck/RCD.TruckCheck.csproj" Id="4e8a6837-882a-4063-aed2-ce6487a6566f" />
   </Folder>
